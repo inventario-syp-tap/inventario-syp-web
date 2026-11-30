@@ -22,6 +22,7 @@ export const CLAVES = {
   establecimientos: ['establecimientos'],
   configuracion: ['configuracion'],
   usuarios: ['usuarios'],
+  salud: ['salud'],
 } as const
 
 /**

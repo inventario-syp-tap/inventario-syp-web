@@ -136,6 +136,7 @@ const MENSAJES: Record<string, Plantilla> = {
   OBSERVACION_REQUERIDA: 'Indica una observación para los productos que quedan sin acción.',
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.',
   DEMASIADAS_SOLICITUDES: 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.',
+  CUENTA_DEMO_COMPARTIDA: 'Esta es una cuenta de demostración compartida: su contraseña no se puede cambiar.',
   CAMBIO_PASSWORD_REQUERIDO: 'Debes cambiar tu contraseña antes de continuar.',
   ERROR_INTERNO: (_d, e) =>
     `Ocurrió un error inesperado. Intenta de nuevo; si continúa, avisa al administrador${e.requestId ? ` (código ${e.requestId})` : ''}.`,

@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "api:tipos": "openapi-typescript ../inventario-syp-api/docs/openapi.json -o src/api/esquema.d.ts",
-    "revisar:datos": "node scripts/revisar-datos-publicos.mjs"
+    "revisar:datos": "node scripts/revisar-datos-publicos.mjs",
+    "verificar:todo": "pnpm run revisar:datos && pnpm run lint && pnpm test && pnpm run build && node .claude/hooks/probar-hooks.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "5.9.1",

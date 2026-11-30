@@ -29,6 +29,13 @@
 
 <!-- /cerrar-sprint agrega aquí una sección por sprint -->
 
+### Entorno de demostración (D-35, rama `feat/entorno-demo`, 30/11/2026)
+- **Marca de demostración:** «DEMOSTRACIÓN · datos ficticios» en la barra superior y en el login, solo si `GET /salud` trae `demo: true`. Está en `api/salud.ts` y en `componentes/comunes/etiqueta-demo.tsx`.
+- **Error nuevo:** `CUENTA_DEMO_COMPARTIDA` en `lib/errores.ts`.
+- **Segundo proyecto de Vercel:** Root Directory `despliegue/demo` con su propio `vercel.json`. Producción queda intacta. Se eligió frente a una función proxy, que cambiaría producción y obligaría a reenviar las cookies a mano, y frente a `vercel.ts`, que reemplazaría el `vercel.json` de producción. La prueba `despliegue/vercel-demo.test.ts` mantiene sincronizadas las cabeceras y la versión de pnpm.
+- **Script nuevo:** `pnpm run verificar:todo`.
+- **Cómo probar:** `docs/DESPLIEGUE-DEMO.md` (sección «Comprobaciones»).
+
 ### S05 — base-web (25/10/2026)
 
 Rama `sprint/05-base-web`.

@@ -26,6 +26,12 @@ describe('mensajes de error (docs/UI-UX.md §6)', () => {
     expect(mensajeDeError(new ErrorApi(422, 'OBSERVACION_REQUERIDA', 'x'))).toMatch(/observación/)
   })
 
+  it('D-35: cuenta de demostración compartida (403 al cambiar o restablecer su contraseña)', () => {
+    expect(mensajeDeError(new ErrorApi(403, 'CUENTA_DEMO_COMPARTIDA', 'x'))).toBe(
+      'Esta es una cuenta de demostración compartida: su contraseña no se puede cambiar.',
+    )
+  })
+
   it('incluye el requestId en el error interno', () => {
     expect(mensajeDeError(new ErrorApi(500, 'ERROR_INTERNO', '', undefined, 'abc-123'))).toMatch(/código abc-123/)
   })

@@ -5,6 +5,7 @@
 # --- Dependencias, compilación y reportes ---
 node_modules/
 dist/
+despliegue/demo/dist/
 dist-ssr/
 coverage/
 *.tsbuildinfo
