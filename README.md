@@ -16,6 +16,13 @@ pnpm run dev            # http://localhost:5173 (requiere la API local en http:/
 pnpm run lint; pnpm test; pnpm run build
 ```
 
+## Entorno de demostración
+Un segundo proyecto de Vercel (`inventario-syp-web-demo`), creado desde este mismo repo con Root Directory `despliegue/demo`, habla con la API de demostración (datos ficticios) y muestra la marca «DEMOSTRACIÓN · datos ficticios». Producción no cambia. Pasos del panel y comprobaciones: [`docs/DESPLIEGUE-DEMO.md`](./docs/DESPLIEGUE-DEMO.md).
+
+```powershell
+pnpm run verificar:todo   # revisar:datos, lint, test, build y prueba de los hooks
+```
+
 Documentación: [`docs/UI-UX.md`](./docs/UI-UX.md) (diseño y pantallas) · [`docs/CONTRATO-API.md`](./docs/CONTRATO-API.md) · [`docs/AVANCE.md`](./docs/AVANCE.md).
 
 ## Licencia

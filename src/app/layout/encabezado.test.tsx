@@ -48,3 +48,21 @@ describe('Barra superior: chip del mes en curso', () => {
     expect(screen.queryByRole('link', { name: /Mes en curso/ })).not.toBeInTheDocument()
   })
 })
+
+describe('Barra superior: marca de demostración (D-35)', () => {
+  it('con demo: true en /salud muestra «DEMOSTRACIÓN · datos ficticios»', async () => {
+    api.en('GET', '/periodos', periodosAnioDemo(2026, [1, 2, 3]))
+    api.en('GET', '/salud', { estado: 'ok', version: '0.1.0', hora: '2026-03-25T12:00:00.000Z', demo: true })
+    abrir()
+    expect(await screen.findByText('DEMOSTRACIÓN · datos ficticios')).toBeInTheDocument()
+  })
+
+  it('con demo: false no muestra la marca', async () => {
+    api.en('GET', '/periodos', periodosAnioDemo(2026, [1, 2, 3]))
+    api.en('GET', '/salud', { estado: 'ok', version: '0.1.0', hora: '2026-03-25T12:00:00.000Z', demo: false })
+    abrir()
+    await screen.findByRole('link', { name: /Mes en curso/ })
+    expect(api.hechas('GET', '/salud')).toHaveLength(1)
+    expect(screen.queryByText(/DEMOSTRACIÓN/)).not.toBeInTheDocument()
+  })
+})

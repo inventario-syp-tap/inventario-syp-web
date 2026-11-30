@@ -15,6 +15,7 @@ pnpm run api:tipos     # openapi-typescript ../inventario-syp-api/docs/openapi.j
 |---|---|---|
 | Desarrollo | `http://localhost:5173/api/inventario/v1/...` | proxy de Vite → `API_PROXY_TARGET` (por defecto `http://localhost:3000`) |
 | Nube | `https://<dominio-vercel>/api/inventario/v1/...` | reescritura de `vercel.json` → Render |
+| Nube demo (D-35) | `https://inventario-syp-web-demo.vercel.app/api/inventario/v1/...` | reescritura de `despliegue/demo/vercel.json` → API demo en Render (`docs/DESPLIEGUE-DEMO.md`) |
 | Red local | `https://<IP-del-servidor>/api/inventario/v1/...` | Caddy (`infra/Caddyfile`) → contenedor `api` |
 
 La base **`/api/inventario/v1`** vive en una sola constante de `src/api/cliente.ts`. Siempre el mismo origen: la cookie de sesión funciona sin CORS.
@@ -56,6 +57,7 @@ POST /auth/logout (con el mismo header) → borra la cookie
 - Si `usuario.debeCambiarPassword` es `true` (primer ingreso o contraseña restablecida), el usuario solo puede usar `/auth/me`, `/auth/cambiar-password` y `/auth/logout`. El resto responde **403 `CAMBIO_PASSWORD_REQUERIDO`**.
 - Es 403 y **no** 401 a propósito: el cliente **no intenta refresh ni reintento**; marca la sesión con `debeCambiarPassword: true` y navega a **`/cambiar-password`**. `RutaProtegida` no deja entrar a ninguna página del módulo hasta cambiarla.
 - `POST /auth/cambiar-password {actual, nueva}` (nueva: 12 a 200 caracteres) responde **200 con una sesión nueva** (`{accessToken, usuario}`) y revoca las anteriores.
+- Las cuentas de la API demo (`*.demo@syp.invalid`) son compartidas: cambiar o restablecer su contraseña responde **403 `CUENTA_DEMO_COMPARTIDA`** (no cierra la sesión; se muestra el mensaje de `lib/errores.ts`).
 
 ### 3.2 Un solo refresh a la vez, también entre pestañas (pendiente del S4 de la API)
 

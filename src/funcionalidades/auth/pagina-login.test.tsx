@@ -1,15 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { PaginaLogin } from './pagina-login'
 import { iniciarSesion } from '@/api/auth'
+import { useEsDemo } from '@/api/salud'
 import { ErrorApi } from '@/lib/errores'
 import { establecerSesion, limpiarSesion, reiniciarSesionParaPruebas } from '@/lib/sesion'
 import { usuarioDemo } from '@/pruebas/falsos'
 
 vi.mock('@/api/auth', () => ({ iniciarSesion: vi.fn() }))
 const iniciarSesionSimulado = vi.mocked(iniciarSesion)
+vi.mock('@/api/salud', () => ({ useEsDemo: vi.fn(() => false) }))
 
 function renderizar() {
   limpiarSesion()
@@ -21,7 +24,7 @@ function renderizar() {
     ],
     { initialEntries: ['/login'] },
   )
-  render(<RouterProvider router={router} />)
+  render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>)
   return router
 }
 
@@ -31,6 +34,18 @@ afterEach(() => {
 })
 
 describe('Iniciar sesión', () => {
+  it('D-35: en la API de demostración muestra la marca «DEMOSTRACIÓN · datos ficticios»', () => {
+    vi.mocked(useEsDemo).mockReturnValue(true)
+    renderizar()
+    expect(screen.getByRole('status')).toHaveTextContent('DEMOSTRACIÓN · datos ficticios')
+  })
+
+  it('D-35: en producción (demo false o sin el campo) no muestra la marca', () => {
+    vi.mocked(useEsDemo).mockReturnValue(false)
+    renderizar()
+    expect(screen.queryByText(/DEMOSTRACIÓN/)).not.toBeInTheDocument()
+  })
+
   it('muestra el formulario con etiquetas accesibles y el título de la página', () => {
     renderizar()
     expect(screen.getByRole('heading', { name: 'Sistema de Inventario S&P' })).toBeInTheDocument()

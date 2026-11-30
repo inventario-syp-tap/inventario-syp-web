@@ -1,4 +1,4 @@
-// Barra superior: migas de pan, chip del estado del mes en curso (enlaza a Periodos) y menú de usuario
+// Barra superior: migas de pan, marca de demostración (solo si /salud dice demo: true), chip del estado del mes en curso (enlaza a Periodos) y menú de usuario
 // (Cambiar contraseña, Tema, Salir). El selector del periodo de trabajo (docs/UI-UX.md §3) queda para otro sprint.
 import { Link, useNavigate } from 'react-router'
 import { ChevronDownIcon, KeyRoundIcon, LogOutIcon, MoonIcon, SunIcon, UserIcon } from 'lucide-react'
@@ -7,6 +7,7 @@ import { useTema } from '../tema'
 import { cerrarSesion } from '@/api/auth'
 import { useEstadoMes } from '@/api/periodos'
 import { ChipEstadoPeriodo } from '@/componentes/comunes/chip-estado-periodo'
+import { EtiquetaDemo } from '@/componentes/comunes/etiqueta-demo'
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/componentes/ui/breadcrumb'
@@ -59,6 +60,7 @@ export function Encabezado({ titulo }: { titulo: string }) {
       </Breadcrumb>
 
       <div className="ml-auto flex items-center gap-2">
+        <EtiquetaDemo />
         {mesEnCurso && (
           <Link to={`${RAIZ_MODULO}/periodos`}
             aria-label={`Mes en curso: ${formatearPeriodo(mesEnCurso.anio, mesEnCurso.mes)}, ${TEXTO_ESTADO_PERIODO[mesEnCurso.estado]}. Ir a Periodos`}

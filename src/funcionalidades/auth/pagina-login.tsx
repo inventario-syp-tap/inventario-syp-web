@@ -9,6 +9,7 @@ import { esquemaLogin, type FormularioLogin } from './esquemas'
 import { iniciarSesion } from '@/api/auth'
 import { RAIZ_MODULO } from '@/app/paginas'
 import { useTituloPagina } from '@/app/titulo-pagina'
+import { EtiquetaDemo } from '@/componentes/comunes/etiqueta-demo'
 import { Button } from '@/componentes/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/componentes/ui/field'
@@ -54,6 +55,7 @@ export function PaginaLogin() {
     <main className="flex min-h-svh items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
+          <EtiquetaDemo className="mb-2 justify-self-start" />
           <CardTitle>
             <h1 className="text-xl font-semibold">Sistema de Inventario S&amp;P</h1>
           </CardTitle>
