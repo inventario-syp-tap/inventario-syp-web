@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { PaginaDetalleToma } from './pagina-detalle-toma'
 import { solicitar } from '@/api/cliente'
-import type { Toma } from '@/api/tomas-inventario'
+import type { RecalculoToma, Toma } from '@/api/tomas-inventario'
 import { ErrorApi } from '@/lib/errores'
 import { reiniciarSesionParaPruebas } from '@/lib/sesion'
 import { crearApiFalsa, renderizarEnRuta, type Llamada } from '@/pruebas/api-falsa'
@@ -29,6 +29,29 @@ const resuelta: Toma = tomaDemo({
     { id: 'comp-8', naturaleza: 'MERMA', documento: '00-IT-2026' },
     { id: 'comp-9', naturaleza: 'AJUSTE', documento: '00-AI-0001' },
   ],
+})
+
+/** S12: la toma después de recalcular (FIERRO: el sistema pasa de 15.0000 a 15.2500 TN; lo contado no cambia). */
+const recalculadaDemo: Toma = tomaDemo({
+  lineas: [
+    lineaTomaDemo({ cantidadSistema: '15.2500', diferencia: '-0.5000' }),
+    ...tomaDemo().lineas.slice(1),
+  ],
+})
+const recalculoDemo: RecalculoToma = {
+  toma: recalculadaDemo,
+  lineas: [
+    { productoId: 1, cantidadSistemaAnterior: '15.0000', cantidadSistema: '15.2500', diferencia: '-0.5000', cambio: true },
+    { productoId: 2, cantidadSistemaAnterior: '10.0000', cantidadSistema: '10.0000', diferencia: '0.5000', cambio: false },
+    { productoId: 3, cantidadSistemaAnterior: '2.5000', cantidadSistema: '2.5000', diferencia: '0.0000', cambio: false },
+  ],
+  lineasCambiadas: 1,
+}
+const anuladaDemo: Toma = tomaDemo({
+  estado: 'ANULADA',
+  anuladaEn: '2026-04-01T15:00:00.000Z',
+  anuladaPor: 'Contadora (demo)',
+  motivoAnulacion: 'TOMA REGISTRADA CON LA FECHA EQUIVOCADA',
 })
 
 beforeEach(() => {
@@ -161,10 +184,15 @@ describe('Toma de inventario — detalle (pasos 3 y 4)', () => {
     expect(api.hechas('POST', '/tomas-inventario/toma-1/resolver')[1].cuerpo).toMatchObject({ confirmarStockNegativo: true })
   })
 
-  it('TOMA_DESACTUALIZADA: ofrece «Volver a calcular», que registra una toma nueva con los mismos datos y la abre', async () => {
+  it('TOMA_DESACTUALIZADA: «Volver a calcular» recalcula la MISMA toma (POST /recalcular), sin crear otra', async () => {
+    // Después del recálculo, el saldo del sistema de FIERRO pasa de 15.0000 a 15.2500 (lo contado no cambia).
+    let actual: Toma = tomaDemo()
+    api.en('GET', '/tomas-inventario/toma-1', () => actual)
     api.en('POST', '/tomas-inventario/toma-1/resolver', () => { throw new ErrorApi(409, 'TOMA_DESACTUALIZADA', 'x') })
-    api.en('POST', '/tomas-inventario', tomaDemo({ id: 'toma-2', creadoEn: '2026-04-02T15:30:00.000Z' }))
-    api.en('GET', '/tomas-inventario/toma-2', tomaDemo({ id: 'toma-2', creadoEn: '2026-04-02T15:30:00.000Z' }))
+    api.en('POST', '/tomas-inventario/toma-1/recalcular', () => {
+      actual = recalculadaDemo
+      return recalculoDemo
+    })
     const { router } = abrir()
     await screen.findByRole('button', { name: 'Resolver diferencias' })
     await elegir('Ajuste (28)', 'Ajuste (28)')
@@ -172,17 +200,95 @@ describe('Toma de inventario — detalle (pasos 3 y 4)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Resolver diferencias' }))
     expect(await screen.findByText('El kardex cambió después de registrar esta toma')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Volver a calcular' }))
-    await waitFor(() => expect(api.hechas('POST', '/tomas-inventario')[0]?.cuerpo).toEqual({
-      fecha: '2026-03-31',
-      establecimientoId: 1,
-      responsable: 'Contadora (demo)',
-      lineas: [
-        { productoId: 1, cantidadContada: '14.7500' },
-        { productoId: 2, cantidadContada: '10.5000' },
-        { productoId: 3, cantidadContada: '2.5000' },
-      ],
-    }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/inventario/toma-inventario/toma-2'))
+    expect(await screen.findByText('Toma recalculada: cambió el saldo de 1 producto')).toBeInTheDocument()
+    // El botón «Volver a calcular» desaparece con el formulario: el foco pasa al título del paso 4 (no a <body>).
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Paso 4 de 4: Acciones y cierre' })))
+    expect(api.hechas('POST', '/tomas-inventario/toma-1/recalcular')).toHaveLength(1)
+    expect(api.hechas('POST', '/tomas-inventario')).toHaveLength(0)
+    expect(router.state.location.pathname).toBe('/inventario/toma-inventario/toma-1')
+    // El formulario vuelve a nacer con las diferencias nuevas: ya no está el aviso de desactualizada.
+    await waitFor(() => expect(screen.queryByText('El kardex cambió después de registrar esta toma')).not.toBeInTheDocument())
+    expect(within(screen.getByRole('table')).getByRole('row', { name: /FIERRO/ })).toHaveTextContent('15.2500')
+  })
+
+  it('S12: A y C ven «Recalcular» y «Anular» en una toma en BORRADOR sin resolver; CONSULTA y ASISTENTE no', async () => {
+    const { unmount } = abrir(['inventario:ADMIN'])
+    expect(await screen.findByRole('button', { name: 'Recalcular' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Anular' })).toBeInTheDocument()
+    unmount()
+    for (const rol of ['inventario:CONSULTA', 'inventario:ASISTENTE']) {
+      const vista = abrir([rol])
+      await screen.findByRole('heading', { name: 'Toma del 31/03/2026' })
+      expect(screen.queryByRole('button', { name: 'Recalcular' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument()
+      vista.unmount()
+    }
+  })
+
+  it('S12: una toma resuelta (con comprobantes) ya no ofrece «Recalcular» ni «Anular»', async () => {
+    api.en('GET', '/tomas-inventario/toma-1', resuelta)
+    abrir()
+    expect(await screen.findByRole('button', { name: 'Cerrar toma' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Recalcular' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument()
+  })
+
+  it('S12: «Recalcular» sin cambios avisa que ningún saldo cambió', async () => {
+    api.en('POST', '/tomas-inventario/toma-1/recalcular', {
+      toma: tomaDemo(),
+      lineas: [{ productoId: 1, cantidadSistemaAnterior: '15.0000', cantidadSistema: '15.0000', diferencia: '-0.2500', cambio: false }],
+      lineasCambiadas: 0,
+    })
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Recalcular' }))
+    expect(await screen.findByText('Toma recalculada: ningún saldo cambió')).toBeInTheDocument()
+    expect(toast.success).toHaveBeenCalledWith('Toma recalculada: ningún saldo cambió')
+  })
+
+  it('S12: «Anular» pide el motivo (obligatorio), lo envía y muestra la toma ANULADA con quién, cuándo y por qué', async () => {
+    let actual: Toma = tomaDemo()
+    api.en('GET', '/tomas-inventario/toma-1', () => actual)
+    api.en('POST', '/tomas-inventario/toma-1/anular', (llamada: Llamada) => {
+      actual = anuladaDemo
+      expect(llamada.cuerpo).toEqual({ motivo: 'TOMA REGISTRADA CON LA FECHA EQUIVOCADA' })
+      return anuladaDemo
+    })
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Anular' }))
+    const dialogo = await screen.findByRole('alertdialog', { name: 'Anular la toma del 31/03/2026' })
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Anular toma' }))
+    expect(within(dialogo).getByText('Escribe el motivo.')).toBeInTheDocument()
+    expect(api.hechas('POST', '/tomas-inventario/toma-1/anular')).toHaveLength(0)
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'TOMA REGISTRADA CON LA FECHA EQUIVOCADA')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Anular toma' }))
+    await waitFor(() => expect(api.hechas('POST', '/tomas-inventario/toma-1/anular')).toHaveLength(1))
+    expect(await screen.findByText('Toma anulada')).toBeInTheDocument()
+    expect(toast.success).toHaveBeenCalledWith('Toma de inventario anulada')
+  })
+
+  it('S12: error al anular (TOMA_YA_RESUELTA): mensaje claro', async () => {
+    api.en('POST', '/tomas-inventario/toma-1/anular', () => { throw new ErrorApi(409, 'TOMA_YA_RESUELTA', 'x') })
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Anular' }))
+    const dialogo = await screen.findByRole('alertdialog')
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'MOTIVO DEMO')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Anular toma' }))
+    expect(await screen.findByText('Las diferencias de esta toma ya se resolvieron.')).toBeInTheDocument()
+  })
+
+  it('S12: una toma ANULADA muestra quién, cuándo y el motivo, y no ofrece ninguna acción', async () => {
+    api.en('GET', '/tomas-inventario/toma-1', anuladaDemo)
+    abrir(['inventario:ADMIN'])
+    const aviso = await screen.findByText('Toma anulada')
+    const contenedor = aviso.closest('[role="status"]') as HTMLElement
+    expect(within(contenedor).getByText('Contadora (demo)')).toBeInTheDocument()
+    expect(within(contenedor).getByText(/^01\/04\/2026 \d{2}:\d{2}$/)).toBeInTheDocument()
+    expect(within(contenedor).getByText('TOMA REGISTRADA CON LA FECHA EQUIVOCADA')).toBeInTheDocument()
+    expect(screen.getByText('Anulada', { selector: 'span' })).toBeInTheDocument()
+    for (const nombre of ['Recalcular', 'Anular', 'Resolver diferencias', 'Cerrar toma']) {
+      expect(screen.queryByRole('button', { name: nombre })).not.toBeInTheDocument()
+    }
+    expect(screen.queryByRole('list', { name: 'Pasos de la toma de inventario' })).not.toBeInTheDocument()
   })
 
   it.each([

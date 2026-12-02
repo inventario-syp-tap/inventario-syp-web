@@ -82,7 +82,7 @@ Se definen en `src/estilos/globals.css` con variables CSS y `@theme inline` de T
 | `/login` | Iniciar sesión | público | — | S5 |
 | `/cambiar-password` | Cambiar contraseña | autenticado | — | S5 |
 | `/` | → `/inventario` | — | — | S5 |
-| `/inventario` | Dashboard (S5: inicio vacío) | todos | — | S12 |
+| `/inventario` | Dashboard (Inicio, `?anio&mes`) | todos | — | S12 |
 | `/inventario/compras/nueva` | Registrar compra | A, C, S | A, C, S | S8 |
 | `/inventario/ventas/nueva` | Registrar venta o exportación | A, C, S | A, C, S | S8 |
 | `/inventario/mermas/nueva` | Registrar merma o desmedro | A, C | A, C | S8 |
@@ -98,7 +98,7 @@ Se definen en `src/estilos/globals.css` con variables CSS y `@theme inline` de T
 | `/inventario/reportes/excel-contadora` | Excel formato contadora | A, C | A, C | S10 |
 | `/inventario/asientos` | Asientos y WinConta | todos | exportar A, C | S11 |
 | `/inventario/control-tonelaje` | Control de tonelaje | todos | editar A, C | S11 |
-| `/inventario/toma-inventario` · `/nueva` · `/:id` | Toma de inventario (lista, nueva toma y detalle) | todos (nueva: A, C) | crear/resolver/cerrar A, C | S11 |
+| `/inventario/toma-inventario` · `/nueva` · `/:id` | Toma de inventario (lista, nueva toma y detalle) | todos (nueva: A, C) | crear/resolver/cerrar/recalcular/anular A, C | S11, S12 |
 | `/inventario/maestros/productos` | Productos | todos | A, C | S7 |
 | `/inventario/maestros/terceros` | Clientes y proveedores | todos | A, C, S | S7 |
 | `/inventario/maestros/reglas-contables` | Reglas contables | todos | A, C | S7 |
@@ -106,8 +106,8 @@ Se definen en `src/estilos/globals.css` con variables CSS y `@theme inline` de T
 | `/inventario/configuracion` | Configuración | A, C | A (C: pestañas Libro 12.1 y WinConta) | S7 |
 | `/inventario/configuracion/usuarios` | Usuarios | A | A | S7 |
 | `/inventario/configuracion/importacion` | Importación y paridad | A | A | S6 |
-| `/inventario/paridad` | Paridad con Excel | A, C | — | S12 |
-| `/inventario/auditoria` | Auditoría | A | — | S12 |
+| `/inventario/paridad` | Paridad con Excel (`?anio&producto`) | A | — | S12 |
+| `/inventario/auditoria` | Auditoría (`?pestana&pagina&<filtros>`) | A | — | S12 |
 | `/inventario/respaldo` | Respaldo | A | A | S12 |
 | `*` | Página no encontrada | — | — | S5 |
 
@@ -123,7 +123,7 @@ Menú lateral (240 px, plegable a íconos):
 | Libros y reportes | Libro 12.1 · Libro 13.1 · Toneladas · Costo de ventas · Resumen anual · Margen · Excel contadora | todos (Excel contadora: A, C) |
 | Contabilidad y control | Asientos · Control de tonelaje · Toma de inventario | todos |
 | Maestros | Productos · Clientes y proveedores · Reglas contables · Establecimientos | todos |
-| Administración | Configuración · Usuarios · Importación · Paridad con Excel · Auditoría · Respaldo | A (Configuración y Paridad: A, C) |
+| Administración | Configuración · Usuarios · Importación · Paridad con Excel · Auditoría · Respaldo | A (Configuración: A, C) |
 
 ## 4. Componentes
 
@@ -175,6 +175,13 @@ Compras del mes 100.0000 TN · S/ 6,000.00     Ventas del mes 90.0000 TN · cost
 └──────────────────────────────────────────────┘ └────────────────────────────────────────┘
 ```
 (Valores ilustrativos.) Cada alerta con acceso directo a la pantalla que la resuelve.
+
+**Implementado (S12)**: `GET /dashboard?anio&mes` con el año y el mes del `SelectorPeriodo` de la pantalla (en la URL; por defecto el mes en curso de Lima). La barra superior todavía no tiene el selector de periodo global de §3: cuando exista, el dashboard lo leerá en lugar del suyo.
+- Una tarjeta por producto: Stock (TN), Valor (S/), Costo promedio (S/ /TN) y, debajo, compras y ventas del mes (TN · S/). Luego una franja con Stock total, Compras del mes y Ventas del mes (costo), y el chip del estado del mes.
+- **Alertas de {año}** (conteo): ícono + nombre del tipo (`IconoAlerta`), el `mensaje` de la API y el enlace "Ver en el kardex", "Ir al libro 12.1", "Ir a asientos", "Ir a periodos", "Ir a saldos iniciales" o "Ir a toma de inventario" (nombre accesible: texto + mensaje). Sin alertas: "✓ Sin alertas en {año}".
+- **Toma de inventario {año}**: la última (fecha, estado y «Ver la toma») o "Aún no hay toma… Se recomienda hacerla desde {mes}" con «Registrar una toma» (A, C).
+- **Toneladas por mes** (compras y ventas, del reporte de toneladas): recharts diferido (`React.lazy`), colores `--chart-2`/`--chart-3`, tooltip con el texto exacto y «Ver las cifras del gráfico» (tabla).
+- Estados: esqueletos con la forma de las tarjetas; vacío ("Aún no hay productos con movimientos hasta {periodo}" + «Registrar compra» para A, C, S); error con Reintentar.
 
 ### 5.3 Registrar compra (S8)
 ```
@@ -275,7 +282,7 @@ PROVISION COSTO DE VENTAS ENERO 2026
 Tabla de los 12 meses: Mes · Toneladas reportadas · Fuente · Compras del kardex (TN) · Diferencia (con diferencia: fondo `warning` suave + ícono + texto "Diferencia" y la cifra; sin diferencia: ✓ "Sin diferencia") · Observación (y la nota del reporte). Un mes puede tener varios reportes (uno por fuente), cada uno en su fila; sin reporte, "Sin reporte". Aviso con los meses con diferencia. **Editar** / **Registrar** por mes (A, C): toneladas (4 decimales), fuente ("REPORTE EXTERNO" por defecto, fija al editar un reporte existente) y observación. **Descargar Excel** (todos).
 
 ### 5.15 Toma de inventario (S11)
-**Lista** por año: fecha, responsable, productos con diferencia, estado (Borrador · Resuelta, falta cerrarla · 🔒 Cerrada) y comprobantes generados (enlaces). Una toma en BORRADOR con otra posterior de la misma fecha (creada al «Volver a calcular») se marca **"Reemplazada por la toma del <fecha y hora>"** (ícono + texto) y desde la lista no se ofrece resolverla. **Nueva toma** (A, C) — asistente con indicador de pasos y el foco en el título de cada paso: (1) fecha, responsable (nombre o cargo) y observación, con aviso si el mes está cerrado; (2) cantidad contada (pesada) por producto activo → «Calcular diferencias» registra la toma; (3) en el detalle, diferencias: saldo del sistema a esa fecha, contado, diferencia y tipo (↓ Faltante · ↑ Sobrante · = Sin diferencia; "Dentro de la tolerancia"); (4) acción por producto con diferencia: **Merma (13)** (solo faltantes; sustento del informe técnico y año del informe), **Ajuste (28)** (sustento del acta) o **Ninguna** (observación) → «Resolver diferencias» genera los comprobantes enlazados; después, **Cerrar toma** con confirmación. Stock negativo → `DialogoStockNegativo`. `TOMA_DESACTUALIZADA` → aviso con **Volver a calcular** (toma nueva con la misma fecha, responsable y cantidades). Recordatorio anual en el dashboard desde noviembre (no obligatorio).
+**Lista** por año: fecha, responsable, productos con diferencia, estado (Borrador · Resuelta, falta cerrarla · 🔒 Cerrada) y comprobantes generados (enlaces). Una toma en BORRADOR con otra posterior de la misma fecha (creada al «Volver a calcular») se marca **"Reemplazada por la toma del <fecha y hora>"** (ícono + texto) y desde la lista no se ofrece resolverla. **S12**: una toma ANULADA se ve atenuada con "⊘ Anulada" y solo se puede ver. **Nueva toma** (A, C) — asistente con indicador de pasos y el foco en el título de cada paso: (1) fecha, responsable (nombre o cargo) y observación, con aviso si el mes está cerrado; (2) cantidad contada (pesada) por producto activo → «Calcular diferencias» registra la toma; (3) en el detalle, diferencias: saldo del sistema a esa fecha, contado, diferencia y tipo (↓ Faltante · ↑ Sobrante · = Sin diferencia; "Dentro de la tolerancia"); (4) acción por producto con diferencia: **Merma (13)** (solo faltantes; sustento del informe técnico y año del informe), **Ajuste (28)** (sustento del acta) o **Ninguna** (observación) → «Resolver diferencias» genera los comprobantes enlazados; después, **Cerrar toma** con confirmación. Stock negativo → `DialogoStockNegativo`. `TOMA_DESACTUALIZADA` → aviso con **Volver a calcular**, que desde el S12 recalcula la misma toma (`POST /recalcular`; en el S11 creaba una nueva). **S12 (A, C), en una toma en BORRADOR sin decisiones ni comprobantes**: **Recalcular** (saldo del sistema con el kardex de hoy; aviso con los saldos que cambiaron, "antes → ahora", o "ningún saldo cambió") y **Anular** (confirmación con motivo obligatorio; no toca el kardex). Una toma **ANULADA** muestra "Toma anulada" con quién, cuándo y el motivo, sin pasos ni acciones. Recordatorio anual en el dashboard desde noviembre (no obligatorio).
 
 ### 5.16 Maestros (S7)
 Tablas con búsqueda y diálogo de edición:
@@ -303,14 +310,27 @@ Resumen mensual ✓ · Asientos ✓ · Libro 12.1: diferencias conocidas explica
 ```
 "Cargar histórico" pide confirmación y muestra cuántos terceros, comprobantes y movimientos se cargaron.
 
-### 5.20 Paridad con Excel (S12, ADMIN y CONTADOR)
+### 5.20 Paridad con Excel (S12, ADMIN)
 Pensada para la contadora y para la sustentación: por año y producto, los 12 meses con SI, compras, ventas, mermas y SF **Excel vs sistema** (✓ por celda), los asientos y las diferencias conocidas del libro 12.1 con su **motivo y decisión** (p. ej. "Unidad TN → TNE (D-04)").
+
+**Implementado (S12)**: solo ADMIN, porque la API sirve `GET /importacion/paridad` solo a ADMIN (antes figuraba A, C). Pantalla aparte de Importación, que **no cambia** (comparten la consulta y su caché).
+- «Verificar paridad» (tarda de 1 a 3 minutos; no se consulta sola). Luego, los selects Año y Producto (en la URL) y un resumen ("✓ los N valores coinciden" o "⚠ X de N no coinciden").
+- Dos tablas por mes: **Cantidades (TN)** y **Importes (S/)**. Cada celda trae "✓ valor" si coincide, o "✗ No coincide" con Excel, Sistema y Dif. (sistema − Excel, exacta).
+- Asientos del año (comparados y diferencias) y la tabla **Libro 12.1: diferencias conocidas**: Mes · Línea · Campo · Libro impreso · Sistema · Motivo · Decisión · Estado ("✓ Explicada" o "🔍 Ya no aparece: revisar"), con el total de nuevas y resueltas.
+- Demo: si `/salud` trae `demo: true` (o la API responde 409 `NO_DISPONIBLE_EN_DEMO`), un aviso en lugar de las tablas.
 
 ### 5.21 Auditoría (S12, ADMIN)
 Pestañas **Cambios** (usuario, entidad, acción, fechas; detalle con antes/después resaltado) y **Accesos** (login, fallidos, bloqueos, refresh reutilizado). Solo lectura.
 
+**Implementado (S12)**: la pestaña, los filtros y la página viven en la URL; la API pagina de 50 en 50 (`TablaDatos` en modo servidor).
+- Filtros (react-hook-form + zod): Desde, Hasta ("«Hasta» no puede ser anterior a «Desde»." junto al campo) y Usuario (lista de usuarios). En **Cambios**, además, Entidad y Acción (texto exacto con sugerencias); en **Accesos**, Tipo de evento y Correo. Botones «Filtrar» y «Limpiar».
+- **Cambios**: Fecha y hora · Usuario · Acción · Entidad · Registro · Motivo · «Ver detalle». El diálogo muestra el registro afectado, IP, navegador, código de solicitud y la tabla Campo · Antes · Después; los campos que cambiaron llevan fondo `warning` suave, ícono y el texto "Cambió".
+- **Accesos**: Fecha y hora · Evento (ícono + texto: Ingreso correcto, Ingreso fallido, Cuenta bloqueada, Salida, Sesión reutilizada (posible robo), cambios de contraseña…) · Usuario · Correo · IP · Navegador.
+
 ### 5.22 Respaldo (S12, ADMIN)
 Dos tarjetas: **Descargar respaldo completo** (`.dump`, para restaurar con `pg_restore`) y **Exportar datos a Excel**. Aviso: "Guárdalos fuera de GitHub (Drive u OneDrive de la empresa)". Confirmación antes de descargar; límite de 3 por minuto.
+
+**Implementado (S12)**: aviso permanente de datos personales y del límite de 3 por minuto (cada descarga queda en Auditoría). Cada botón abre una confirmación que repite el aviso ("Entiendo, descargar") y, mientras descarga, queda bloqueado con "Generando…". Los errores se quedan en la tarjeta con Reintentar: 409 `RESPALDO_NO_DISPONIBLE`, 503 `RESPALDO_FALLIDO` (el cliente no lo repite solo) y 429 ("Llegaste al límite de 3 descargas de respaldo por minuto…").
 
 ## 6. Estados, mensajes y teclado
 
@@ -368,6 +388,10 @@ Dos tarjetas: **Descargar respaldo completo** (`.dump`, para restaurar con `pg_r
 | `TOMA_DESACTUALIZADA` | El kardex cambió después de registrar esta toma: las diferencias ya no son las del saldo actual. Vuelve a calcularla. (Aviso con «Volver a calcular») |
 | `TOMA_CON_DIFERENCIAS_PENDIENTES` | Todavía hay productos con diferencia sin una acción. Resuélvelos antes de cerrar la toma. |
 | `TOMA_YA_CERRADA` · `TOMA_YA_RESUELTA` | Esta toma ya está cerrada: no se puede modificar. · Las diferencias de esta toma ya se resolvieron. |
+| `TOMA_ANULADA` | Esta toma está anulada: ya no se puede modificar. |
+| `RESPALDO_NO_DISPONIBLE` | El respaldo completo no está disponible en este servidor: necesita la conexión directa a la base de datos. Mientras tanto, usa «Exportar datos a Excel». |
+| `RESPALDO_FALLIDO` | No se pudo generar el respaldo en el servidor. Intenta de nuevo en unos minutos; si continúa, avisa al soporte técnico. |
+| 429 en Respaldo | Llegaste al límite de 3 descargas de respaldo por minuto. Espera un minuto y vuelve a intentarlo. |
 | `ACCION_NO_CORRESPONDE` | La acción no corresponde a la diferencia: la merma solo se usa con faltantes. |
 | `OBSERVACION_REQUERIDA` | Indica una observación para los productos que quedan sin acción. |
 | `CREDENCIALES_INVALIDAS` | Correo o contraseña incorrectos. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos. |

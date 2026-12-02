@@ -15,6 +15,7 @@ export const CLAVES = {
   tomas: ['tomas-inventario'],
   comprobantes: ['comprobantes'],
   paridad: ['importacion', 'paridad'],
+  auditoria: ['auditoria'],
   catalogos: ['catalogos'],
   productos: ['productos'],
   terceros: ['terceros'],

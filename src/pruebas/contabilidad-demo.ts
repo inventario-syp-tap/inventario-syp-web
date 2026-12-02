@@ -133,6 +133,7 @@ export function tomaDemo(datos: Partial<Toma> = {}): Toma {
       }),
     ],
     comprobantes: [],
+    anuladaEn: null, anuladaPor: null, motivoAnulacion: null,
     ...datos,
   }
 }

@@ -2,21 +2,20 @@
 // del informe técnico), AJUSTE (28; con el sustento del acta) o NINGUNA (con observación) — y «Resolver», que genera
 // los comprobantes enlazados (POST /tomas-inventario/:id/resolver, todo de una vez).
 // - 409 STOCK_NEGATIVO_REQUIERE_CONFIRMACION → DialogoStockNegativo del S8 y reenvío con la confirmación.
-// - 409 TOMA_DESACTUALIZADA (el kardex cambió desde la toma) → aviso con «Volver a calcular»: registra una toma nueva
-//   con la misma fecha, responsable y cantidades y abre su detalle (la anterior queda como "Reemplazada").
+// - 409 TOMA_DESACTUALIZADA (el kardex cambió desde la toma) → aviso con «Volver a calcular»: desde el S12 recalcula
+//   la MISMA toma (POST /tomas-inventario/:id/recalcular, lo hace el detalle) y el formulario vuelve a nacer con las
+//   diferencias nuevas.
 // - Conflicto entre usuarios → AvisoConflicto (recarga, no reenvía). Lo demás, con su mensaje de docs/UI-UX.md §6.
 import { useId, useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { RefreshCwIcon } from 'lucide-react'
 import { ACCIONES, esquemaResolverToma, MAXIMO_TEXTO, type FormularioResolverToma } from './esquemas'
-import { datosParaRecalcular, TEXTO_ACCION } from './utilidades'
+import { TEXTO_ACCION } from './utilidades'
 import { CLAVES } from '@/api/claves'
-import { crearToma, lineasConDiferencia, resolverToma, type DatosResolverToma, type Toma } from '@/api/tomas-inventario'
-import { RAIZ_MODULO } from '@/app/paginas'
+import { lineasConDiferencia, resolverToma, type DatosResolverToma, type Toma } from '@/api/tomas-inventario'
 import { Aviso } from '@/componentes/comunes/aviso'
 import { AvisoConflicto } from '@/componentes/comunes/aviso-conflicto'
 import { Campo } from '@/componentes/comunes/campo'
@@ -28,14 +27,17 @@ import { Input } from '@/componentes/ui/input'
 import { Spinner } from '@/componentes/ui/spinner'
 import { Textarea } from '@/componentes/ui/textarea'
 import { useEscritura } from '@/funcionalidades/comprobantes/use-escritura'
-import { codigoDeError, mensajeDeError } from '@/lib/errores'
+import { codigoDeError } from '@/lib/errores'
 import { aplicarErrorDeApi } from '@/lib/formularios'
 
-type Props = { toma: Toma }
+type Props = {
+  toma: Toma
+  /** «Volver a calcular» ante TOMA_DESACTUALIZADA: el recálculo de la misma toma (lo maneja el detalle). */
+  volverACalcular: { ejecutar: () => void; pendiente: boolean }
+}
 
-export function FormularioResolver({ toma }: Props) {
+export function FormularioResolver({ toma, volverACalcular }: Props) {
   const id = useId()
-  const navegar = useNavigate()
   const clienteConsultas = useQueryClient()
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
   const [desactualizada, setDesactualizada] = useState(false)
@@ -74,17 +76,6 @@ export function FormularioResolver({ toma }: Props) {
     },
   })
 
-  const recalcular = useMutation({
-    mutationFn: () => crearToma(datosParaRecalcular(toma)),
-    onSuccess: (nueva) => {
-      void clienteConsultas.invalidateQueries({ queryKey: CLAVES.tomas })
-      void clienteConsultas.invalidateQueries({ queryKey: CLAVES.dashboard })
-      toast.success('Se registró una toma nueva con las mismas cantidades · revisa las diferencias recalculadas')
-      void navegar(`${RAIZ_MODULO}/toma-inventario/${nueva.id}`)
-    },
-    onError: (error) => setErrorEnvio(mensajeDeError(error)),
-  })
-
   const enviar = handleSubmit((valores) => {
     setErrorEnvio(null)
     setDesactualizada(false)
@@ -101,7 +92,7 @@ export function FormularioResolver({ toma }: Props) {
     })
   })
 
-  const ocupado = escritura.enviando || recalcular.isPending
+  const ocupado = escritura.enviando || volverACalcular.pendiente
   const productoDelStock = toma.lineas.find((l) => l.productoId === escritura.confirmacion?.productoId)
 
   return (
@@ -175,13 +166,13 @@ export function FormularioResolver({ toma }: Props) {
         <Aviso tono="advertencia" titulo="El kardex cambió después de registrar esta toma"
           acciones={(
             <Button type="button" size="sm" aria-disabled={ocupado || undefined}
-              onClick={() => { if (!ocupado) recalcular.mutate() }}>
-              {recalcular.isPending ? <Spinner aria-hidden="true" /> : <RefreshCwIcon aria-hidden="true" />}
-              {recalcular.isPending ? 'Calculando…' : 'Volver a calcular'}
+              onClick={() => { if (!ocupado) volverACalcular.ejecutar() }}>
+              {volverACalcular.pendiente ? <Spinner aria-hidden="true" /> : <RefreshCwIcon aria-hidden="true" />}
+              {volverACalcular.pendiente ? 'Calculando…' : 'Volver a calcular'}
             </Button>
           )}>
-          Las diferencias ya no son las del saldo actual. «Volver a calcular» registra una toma nueva con la misma fecha,
-          responsable y cantidades; esta quedará como reemplazada.
+          Las diferencias ya no son las del saldo actual. «Volver a calcular» actualiza el saldo del sistema de esta misma
+          toma con el kardex de hoy; lo contado no cambia.
         </Aviso>
       )}
       {escritura.hayConflicto && <AvisoConflicto alReintentar={escritura.recargar} />}

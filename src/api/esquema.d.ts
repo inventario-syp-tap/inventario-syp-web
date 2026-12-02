@@ -1130,6 +1130,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inventario/v1/tomas-inventario/{id}/recalcular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vuelve a calcular el saldo del sistema y la diferencia de una toma en BORRADOR sin resolver (D-36)
+         * @description Útil si después de contar se registró un movimiento atrasado. Lo contado no cambia; si ningún saldo cambió no escribe nada. 409 TOMA_YA_RESUELTA si ya tiene decisiones o comprobantes.
+         */
+        post: operations["TomasInventarioController_recalcular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventario/v1/tomas-inventario/{id}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Anula una toma en BORRADOR que no generó comprobantes (D-36); queda como ANULADA con el motivo
+         * @description No toca el kardex. 409 TOMA_YA_RESUELTA si ya tiene decisiones o comprobantes (primero se anulan esos comprobantes), TOMA_YA_CERRADA, TOMA_ANULADA y PERIODO_CERRADO.
+         */
+        post: operations["TomasInventarioController_anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventario/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stock por producto, compras y ventas del mes, alertas con enlace y toma de inventario del año
+         * @description anio y mes = el periodo seleccionado en la cabecera (por defecto, el mes en curso de Lima). Stock al cierre de ese mes (TN, S/ y costo promedio). Alertas del año: stock negativo, fecha fuera de orden, saldo cero con costo, SI desactualizado, libro 12.1 pendiente o desactualizado y asiento no exportado o desactualizado (meses cerrados), mes anterior abierto (solo el inmediatamente anterior) y toma de inventario pendiente (desde tomaInventario.recordarDesdeMes).
+         */
+        get: operations["DashboardController_consultar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventario/v1/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bitácora de cambios (inventario.auditoria): filtros por fechas, usuario, entidad y acción
+         * @description desde/hasta son días de Lima, ambos incluidos (400 VALIDACION si desde > hasta). antes/despues ya se guardaron sin contraseñas, hashes ni tokens.
+         */
+        get: operations["AuditoriaController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventario/v1/auditoria/accesos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Eventos de acceso (identidad.eventos_acceso): logins, fallos, bloqueos, refresh reutilizado y cambios de contraseña */
+        get: operations["AuditoriaController_accesos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventario/v1/respaldo/descargar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Respaldo completo de la base (pg_dump, formato custom .dump) por la conexión directa
+         * @description Esquemas inventario e identidad, sin dueño ni privilegios. Se restaura con pg_restore --clean --if-exists --no-owner -d <URL> archivo.dump (docs/07 §9). 409 RESPALDO_NO_DISPONIBLE si el servidor no tiene DIRECT_URL o apunta al pooler; 503 RESPALDO_FALLIDO si pg_dump falla antes de empezar. Auditado (RESPALDAR).
+         */
+        get: operations["RespaldoController_descargar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventario/v1/respaldo/exportar-datos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Excel con una hoja por tabla principal (valores exactos como texto)
+         * @description Maestros, terceros, comprobantes, movimientos, saldos, periodos, cierres, impresiones, asientos exportados, control de tonelaje, tomas, importaciones, usuarios y roles. Sin hashes de contraseña, sesiones ni tokens; las bitácoras están en Auditoría. Auditado (EXPORTAR).
+         */
+        get: operations["RespaldoController_exportarDatos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1531,6 +1668,95 @@ export interface components {
             /** @example 3.83e-11 */
             motor: string;
         };
+        ValorMensualDto: {
+            /**
+             * @description Columna: si_, compras_, ventas_, mermas_ y sf_ (cantidad) y si_costo, compras_costo, costo_ventas, mermas_costo, sf_costo
+             * @example compras_cantidad
+             */
+            campo: string;
+            /**
+             * @description Valor del Excel de la contadora
+             * @example 12.5
+             */
+            excel: string;
+            /**
+             * @description Valor del sistema (kardex guardado), exacto
+             * @example 12.5
+             */
+            sistema: string;
+            /**
+             * @description Sistema − Excel, exacto
+             * @example 0
+             */
+            diferencia: string;
+            /**
+             * @description |diferencia| <= 0.000001
+             * @example true
+             */
+            coincide: boolean;
+        };
+        MesParidadDto: {
+            /** @example 2026 */
+            anio: number;
+            /** @example 1 */
+            mes: number;
+            /** @example D-FIERRO */
+            productoCodigo: string;
+            /** @description SI, compras, ventas, mermas y SF (TN y S/) */
+            valores: components["schemas"]["ValorMensualDto"][];
+        };
+        DiferenciaConocidaDto: {
+            /** @example 2026 */
+            anio: number;
+            /** @example 1 */
+            mes: number;
+            /** @example D-FIERRO */
+            productoCodigo: string;
+            /**
+             * @description Línea del bloque (0 = cabecera)
+             * @example 0
+             */
+            linea: string;
+            /** @example  */
+            referencia: string;
+            /** @example unidad_medida_t6 */
+            campo: string;
+            /**
+             * @description Lo que dice el libro impreso
+             * @example TN
+             */
+            valorLibro: string;
+            /**
+             * @description Lo que imprime el sistema
+             * @example TNE
+             */
+            valorSistema: string;
+            /** @example Código de unidad de la Tabla 6 de SUNAT */
+            motivo: string;
+            /**
+             * @description Decisión que la explica (docs/10)
+             * @example D-04
+             */
+            decision: string;
+            /**
+             * @description Todavía aparece al comparar (false = ya no aparece: revisar)
+             * @example true
+             */
+            vigente: boolean;
+        };
+        Libro121ParidadDto: {
+            diferenciasConocidas: components["schemas"]["DiferenciaConocidaDto"][];
+            /**
+             * @description Diferencias que no están en la lista de conocidas
+             * @example 0
+             */
+            nuevas: number;
+            /**
+             * @description Conocidas que ya no aparecen
+             * @example 0
+             */
+            resueltas: number;
+        };
         ParidadDto: {
             filas: components["schemas"]["FilaParidadDto"][];
             asientos: components["schemas"]["FilaAsientosDto"][];
@@ -1552,6 +1778,10 @@ export interface components {
             detalle: string[];
             /** @example 0 */
             totalDiferencias: number;
+            /** @description S12: detalle mensual Excel vs sistema por año, producto y mes */
+            mensual: components["schemas"]["MesParidadDto"][];
+            /** @description S12: diferencias conocidas del libro 12.1 con su motivo y decisión */
+            libro121: components["schemas"]["Libro121ParidadDto"];
         };
         ProductoKardexDto: {
             /** @example 1 */
@@ -4135,7 +4365,7 @@ export interface components {
              * @example BORRADOR
              * @enum {string}
              */
-            estado: "BORRADOR" | "CERRADA";
+            estado: "BORRADOR" | "CERRADA" | "ANULADA";
             /**
              * @description Todas las diferencias tienen su acción (ya se puede cerrar)
              * @example false
@@ -4152,6 +4382,15 @@ export interface components {
             lineas: components["schemas"]["LineaTomaRespuestaDto"][];
             /** @description Merma y ajuste generados desde la toma (enlazados) */
             comprobantes: components["schemas"]["ComprobanteTomaDto"][];
+            /**
+             * @description Fecha y hora de la anulación (D-36); null si no está anulada
+             * @example null
+             */
+            anuladaEn: string | null;
+            /** @example null */
+            anuladaPor: string | null;
+            /** @example null */
+            motivoAnulacion: string | null;
         };
         LineaTomaDto: {
             /** @example 1 */
@@ -4220,6 +4459,239 @@ export interface components {
              * @example false
              */
             confirmarStockNegativo?: boolean;
+        };
+        LineaRecalculadaDto: {
+            /** @example 1 */
+            productoId: number;
+            /** @example 15.0000 */
+            cantidadSistemaAnterior: string;
+            /** @example 15.2500 */
+            cantidadSistema: string;
+            /**
+             * @description Contada − sistema (nuevo)
+             * @example -0.5000
+             */
+            diferencia: string;
+            /** @example true */
+            cambio: boolean;
+        };
+        RecalculoTomaDto: {
+            toma: components["schemas"]["TomaDto"];
+            /** @description Saldo del sistema antes y después, por producto */
+            lineas: components["schemas"]["LineaRecalculadaDto"][];
+            /**
+             * @description Líneas cuyo saldo cambió
+             * @example 1
+             */
+            lineasCambiadas: number;
+        };
+        AnularTomaDto: {
+            /**
+             * @description Por qué se anula (queda en la toma y en la auditoría)
+             * @example TOMA REGISTRADA CON LA FECHA EQUIVOCADA
+             */
+            motivo: string;
+        };
+        CantidadCostoDto: {
+            /**
+             * @description TN exactas
+             * @example 12.5000
+             */
+            cantidad: string;
+            /**
+             * @description S/ exactos
+             * @example 18750.0000000000
+             */
+            costo: string;
+        };
+        StockDashboardDto: {
+            /** @example 1 */
+            productoId: number;
+            /** @example D-FIERRO */
+            productoCodigo: string;
+            /** @example CHATARRA DE FIERRO DEMO */
+            descripcion: string;
+            /**
+             * @description Saldo en TN al cierre del mes consultado
+             * @example 40.0000
+             */
+            cantidad: string;
+            /**
+             * @description Saldo en S/
+             * @example 48000.0000000000
+             */
+            costoTotal: string;
+            /**
+             * @description Costo promedio = S/ ÷ TN ("0" con saldo cero)
+             * @example 1200.0000000000
+             */
+            costoUnitario: string;
+            /** @description Compras (02 y 18) del mes */
+            compras: components["schemas"]["CantidadCostoDto"];
+            /** @description Ventas (01 y 17) del mes: TN y costo de ventas */
+            ventas: components["schemas"]["CantidadCostoDto"];
+        };
+        AlertaDashboardDto: {
+            /**
+             * @example STOCK_NEGATIVO
+             * @enum {string}
+             */
+            tipo: "STOCK_NEGATIVO" | "FECHA_FUERA_DE_ORDEN" | "SALDO_CERO_CON_COSTO" | "SI_DESACTUALIZADO" | "LIBRO_PENDIENTE_IMPRESION" | "LIBRO_DESACTUALIZADO" | "ASIENTO_NO_EXPORTADO" | "ASIENTO_DESACTUALIZADO" | "MES_ANTERIOR_ABIERTO" | "TOMA_INVENTARIO_PENDIENTE";
+            /** @example El saldo queda negativo (-2.5000 TN). */
+            mensaje: string;
+            /** @example 2026 */
+            anio: number;
+            /** @example 3 */
+            mes: number | null;
+            /** @example 1 */
+            productoId: number | null;
+            /** @example D-FIERRO */
+            productoCodigo: string | null;
+            /** @example 0b6f2c1e-9a8d-4c7b-b6a5-1234567890ab */
+            comprobanteId: string | null;
+            /** @example 01-E001-46 */
+            documento: string | null;
+            /**
+             * @description Ruta de la pantalla del recurso, relativa a la raíz del módulo (la web antepone /inventario)
+             * @example /kardex?productoId=1&anio=2026&mes=3
+             */
+            enlace: string;
+        };
+        UltimaTomaDto: {
+            /** @example 7f1c2a9e-1b2c-4d3e-8f90-1234567890ab */
+            id: string;
+            /** @example 2026-03-31 */
+            fecha: string;
+            /**
+             * @example CERRADA
+             * @enum {string}
+             */
+            estado: "BORRADOR" | "CERRADA";
+        };
+        TomaDashboardDto: {
+            /**
+             * @description Hay al menos una toma no anulada en el año
+             * @example false
+             */
+            registrada: boolean;
+            ultima: components["schemas"]["UltimaTomaDto"] | null;
+            /**
+             * @description Mes desde el que se sugiere la toma si no hay ninguna (configuración tomaInventario.recordarDesdeMes)
+             * @example 11
+             */
+            recordarDesdeMes: number;
+        };
+        DashboardDto: {
+            /** @example 2026 */
+            anio: number;
+            /** @example 3 */
+            mes: number;
+            /** @example 2026-03 */
+            periodo: string;
+            /**
+             * @example ABIERTO
+             * @enum {string}
+             */
+            estadoMes: "ABIERTO" | "CERRADO" | "SIN_PERIODO";
+            /** @description Por producto, del kardex GUARDADO del establecimiento principal */
+            stock: components["schemas"]["StockDashboardDto"][];
+            /** @description Suma del stock de todos los productos (TN y S/) */
+            stockTotal: components["schemas"]["CantidadCostoDto"];
+            comprasMes: components["schemas"]["CantidadCostoDto"];
+            ventasMes: components["schemas"]["CantidadCostoDto"];
+            alertas: components["schemas"]["AlertaDashboardDto"][];
+            /**
+             * @description Cantidad de alertas por tipo
+             * @example {
+             *       "STOCK_NEGATIVO": 1
+             *     }
+             */
+            totales: {
+                [key: string]: number;
+            };
+            tomaInventario: components["schemas"]["TomaDashboardDto"];
+        };
+        RegistroAuditoriaDto: {
+            /**
+             * @description Id (BigInt como texto)
+             * @example 1024
+             */
+            id: string;
+            /** @example 2026-03-31T20:00:00.000Z */
+            creadoEn: string;
+            /** @example 7f1c2a9e-1b2c-4d3e-8f90-1234567890ab */
+            usuarioId: string | null;
+            /** @example Contadora Demo */
+            usuario: string | null;
+            /** @example ANULAR */
+            accion: string;
+            /** @example Comprobante */
+            entidad: string;
+            /** @example 0b6f2c1e-9a8d-4c7b-b6a5-1234567890ab */
+            entidadId: string | null;
+            /**
+             * @description Estado anterior (sin contraseñas, hashes ni tokens)
+             * @example {
+             *       "estado": "REGISTRADO"
+             *     }
+             */
+            antes: Record<string, never> | null;
+            /**
+             * @example {
+             *       "estado": "ANULADO"
+             *     }
+             */
+            despues: Record<string, never> | null;
+            /** @example DOCUMENTO DUPLICADO */
+            motivo: string | null;
+            /** @example 192.0.2.10 */
+            ip: string | null;
+            /** @example Mozilla/5.0 */
+            userAgent: string | null;
+            /** @example b3c1d2e4-0000-4000-8000-000000000001 */
+            requestId: string | null;
+        };
+        PaginaAuditoriaDto: {
+            datos: components["schemas"]["RegistroAuditoriaDto"][];
+            /** @example 120 */
+            total: number;
+            /** @example 1 */
+            pagina: number;
+            /** @example 50 */
+            tamano: number;
+        };
+        EventoAccesoDto: {
+            /**
+             * @description Id (BigInt como texto)
+             * @example 512
+             */
+            id: string;
+            /** @example 2026-03-31T13:00:00.000Z */
+            creadoEn: string;
+            /**
+             * @example LOGIN_OK
+             * @enum {string}
+             */
+            tipo: "LOGIN_OK" | "LOGIN_FALLIDO" | "BLOQUEO" | "LOGOUT" | "REFRESH_REUTILIZADO" | "CAMBIO_PASSWORD" | "CAMBIO_PASSWORD_FALLIDO" | "PASSWORD_TEMPORAL_VENCIDA";
+            /** @example 7f1c2a9e-1b2c-4d3e-8f90-1234567890ab */
+            usuarioId: string | null;
+            /** @example Contadora Demo */
+            usuario: string | null;
+            /** @example contadora.demo@syp.invalid */
+            email: string | null;
+            /** @example 192.0.2.10 */
+            ip: string | null;
+            /** @example Mozilla/5.0 */
+            userAgent: string | null;
+        };
+        PaginaAccesosDto: {
+            datos: components["schemas"]["EventoAccesoDto"][];
+            /** @example 40 */
+            total: number;
+            /** @example 1 */
+            pagina: number;
+            /** @example 50 */
+            tamano: number;
         };
     };
     responses: never;
@@ -6541,7 +7013,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
-            /** @description TOMA_YA_CERRADA, TOMA_YA_RESUELTA, TOMA_CON_DIFERENCIAS_PENDIENTES, TOMA_DESACTUALIZADA, PERIODO_CERRADO, STOCK_NEGATIVO_REQUIERE_CONFIRMACION, STOCK_INSUFICIENTE, COMPROBANTE_DUPLICADO, ORDEN_EN_CONFLICTO, CONFLICTO_CONCURRENTE */
+            /** @description TOMA_YA_CERRADA, TOMA_ANULADA, TOMA_YA_RESUELTA, TOMA_CON_DIFERENCIAS_PENDIENTES, TOMA_DESACTUALIZADA, PERIODO_CERRADO, STOCK_NEGATIVO_REQUIERE_CONFIRMACION, STOCK_INSUFICIENTE, COMPROBANTE_DUPLICADO, ORDEN_EN_CONFLICTO, CONFLICTO_CONCURRENTE */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6589,13 +7061,305 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
-            /** @description TOMA_YA_CERRADA, TOMA_CON_DIFERENCIAS_PENDIENTES */
+            /** @description TOMA_YA_CERRADA, TOMA_ANULADA, TOMA_CON_DIFERENCIAS_PENDIENTES */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+        };
+    };
+    TomasInventarioController_recalcular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecalculoTomaDto"];
+                };
+            };
+            /** @description NO_ENCONTRADO */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+            /** @description TOMA_YA_CERRADA, TOMA_ANULADA, TOMA_YA_RESUELTA, PERIODO_CERRADO */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+        };
+    };
+    TomasInventarioController_anular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnularTomaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TomaDto"];
+                };
+            };
+            /** @description VALIDACION */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+            /** @description NO_ENCONTRADO */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+            /** @description TOMA_YA_CERRADA, TOMA_ANULADA, TOMA_YA_RESUELTA, PERIODO_CERRADO */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+        };
+    };
+    DashboardController_consultar: {
+        parameters: {
+            query?: {
+                /** @description Año del periodo seleccionado en la cabecera; por defecto, el del mes en curso de Lima */
+                anio?: number;
+                /** @description Mes (1–12); por defecto, el mes en curso de Lima (o diciembre si el año ya pasó) */
+                mes?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description VALIDACION */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+            /** @description DEMASIADAS_SOLICITUDES (más de 20 por minuto) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+        };
+    };
+    AuditoriaController_listar: {
+        parameters: {
+            query?: {
+                pagina?: number;
+                tamano?: number;
+                /** @description Desde (AAAA-MM-DD, hora de Lima, incluido) */
+                desde?: string;
+                /** @description Hasta (AAAA-MM-DD, hora de Lima, incluido) */
+                hasta?: string;
+                /** @description Usuario que hizo la acción (UUID) */
+                usuarioId?: string;
+                /** @description Entidad exacta (Comprobante, Periodo, TomaInventario…) */
+                entidad?: string;
+                /** @description Id del registro afectado (exacto) */
+                entidadId?: string;
+                /** @description Acción exacta (CREAR, EDITAR, ANULAR, EXPORTAR, RESPALDAR…) */
+                accion?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaAuditoriaDto"];
+                };
+            };
+            /** @description VALIDACION */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+        };
+    };
+    AuditoriaController_accesos: {
+        parameters: {
+            query?: {
+                pagina?: number;
+                tamano?: number;
+                /** @description Desde (AAAA-MM-DD, hora de Lima, incluido) */
+                desde?: string;
+                /** @description Hasta (AAAA-MM-DD, hora de Lima, incluido) */
+                hasta?: string;
+                /** @description Usuario que hizo la acción (UUID) */
+                usuarioId?: string;
+                tipo?: "LOGIN_OK" | "LOGIN_FALLIDO" | "BLOQUEO" | "LOGOUT" | "REFRESH_REUTILIZADO" | "CAMBIO_PASSWORD" | "CAMBIO_PASSWORD_FALLIDO" | "PASSWORD_TEMPORAL_VENCIDA";
+                /** @description Correo exacto con el que se intentó el acceso */
+                email?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaAccesosDto"];
+                };
+            };
+            /** @description VALIDACION */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+        };
+    };
+    RespaldoController_descargar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo inventario-syp_AAAA-MM-DD_HHmm.dump */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description RESPALDO_NO_DISPONIBLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+            /** @description DEMASIADAS_SOLICITUDES (más de 3 por minuto) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+            /** @description RESPALDO_FALLIDO */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+        };
+    };
+    RespaldoController_exportarDatos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo inventario-syp_AAAA-MM-DD_HHmm.xlsx */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description DEMASIADAS_SOLICITUDES (más de 3 por minuto) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
         };

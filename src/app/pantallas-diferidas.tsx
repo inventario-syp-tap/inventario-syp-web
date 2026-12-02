@@ -2,6 +2,12 @@
 import { lazy } from 'react'
 import { Skeleton } from '@/componentes/ui/skeleton'
 
+// S12: el dashboard también se difiere (es la primera pantalla, pero así recharts y sus tarjetas no pesan en el
+// paquete inicial que necesita el login).
+export const PaginaInicio = lazy(() => import('@/funcionalidades/dashboard/pagina-inicio').then((m) => ({ default: m.PaginaInicio })))
+export const PaginaParidad = lazy(() => import('@/funcionalidades/paridad/pagina-paridad').then((m) => ({ default: m.PaginaParidad })))
+export const PaginaAuditoria = lazy(() => import('@/funcionalidades/auditoria/pagina-auditoria').then((m) => ({ default: m.PaginaAuditoria })))
+export const PaginaRespaldo = lazy(() => import('@/funcionalidades/respaldo/pagina-respaldo').then((m) => ({ default: m.PaginaRespaldo })))
 export const PaginaProductos = lazy(() => import('@/funcionalidades/maestros/productos/pagina-productos').then((m) => ({ default: m.PaginaProductos })))
 export const PaginaTerceros = lazy(() => import('@/funcionalidades/maestros/terceros/pagina-terceros').then((m) => ({ default: m.PaginaTerceros })))
 export const PaginaReglas = lazy(() => import('@/funcionalidades/maestros/reglas-contables/pagina-reglas').then((m) => ({ default: m.PaginaReglas })))

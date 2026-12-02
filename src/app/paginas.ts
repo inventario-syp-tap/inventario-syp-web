@@ -87,7 +87,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
       p('configuracion', 'Configuración', A_C, Settings, 7),
       p('configuracion/usuarios', 'Usuarios', SOLO_A, Users, 7),
       p('configuracion/importacion', 'Importación', SOLO_A, Upload, 6),
-      p('paridad', 'Paridad con Excel', A_C, ListChecks, 12),
+      p('paridad', 'Paridad con Excel', SOLO_A, ListChecks, 12),
       p('auditoria', 'Auditoría', SOLO_A, History, 12),
       p('respaldo', 'Respaldo', SOLO_A, DatabaseBackup, 12),
     ],

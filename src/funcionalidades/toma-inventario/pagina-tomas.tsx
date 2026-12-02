@@ -1,6 +1,7 @@
 // Toma de inventario — lista por año (docs/UI-UX.md §5.15). Todos ven; A y C crean y resuelven. Una toma en
 // BORRADOR que tiene otra posterior con la misma fecha (la que se creó al «Volver a calcular» una toma
-// desactualizada) se marca "Reemplazada por la toma del <fecha y hora>" y desde la lista ya no se ofrece resolverla.
+// desactualizada, S11) se marca "Reemplazada por la toma del <fecha y hora>" y desde la lista ya no se ofrece resolverla.
+// S12: las tomas ANULADAS se muestran atenuadas con "Anulada" y solo se pueden ver.
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ClipboardCheckIcon, EyeIcon, PlusIcon } from 'lucide-react'
@@ -97,7 +98,7 @@ export function PaginaTomas() {
           datos={tomas.data}
           idFila={(t) => t.id}
           cargando={tomas.isPending}
-          filaAtenuada={(t) => reemplazadas.has(t.id)}
+          filaAtenuada={(t) => t.estado === 'ANULADA' || reemplazadas.has(t.id)}
           vacio={(
             <span>
               Aún no hay tomas de inventario en {anio}.{' '}
