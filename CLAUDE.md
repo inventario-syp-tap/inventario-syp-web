@@ -12,7 +12,7 @@ Responde siempre en **español**, explicando lo necesario para que el equipo apr
 ## Stack fijado (no cambiar versiones mayores sin aprobación)
 - Node.js **24 LTS** · **pnpm 12.10.1** (`packageManager`; nunca npm ni yarn) · TypeScript **~5.9.3** con `"strict": true` **explícito** (la plantilla de Vite trae TS 6, donde strict es el valor por defecto; con 5.9 hay que escribirlo)
 - React 19 · Vite 8.3 · @vitejs/plugin-react 6 · oxlint (linter de la plantilla)
-- React Router **8.4** en modo datos: paquete `react-router` y `RouterProvider` de `react-router/dom` (no se usa `react-router-dom`)
+- React Router **8.5** (8.5.1: parche de seguridad GHSA-2rq8-3rm6-2w8f y GHSA-ghgm-jj2j-75wj) en modo datos: paquete `react-router` y `RouterProvider` de `react-router/dom` (no se usa `react-router-dom`)
 - TanStack Query 5 · TanStack Table **8.21** (no la 9) · react-hook-form 7 + zod 4 + @hookform/resolvers 5
 - Tailwind CSS **4.3** con `@tailwindcss/vite` (sin `tailwind.config.js`) · shadcn **4** (Radix) · lucide-react · sonner 2 · recharts 3 · big.js 7
 - Vitest **4.1** (no la 5) + Testing Library + jsdom · Playwright 1.64 (Sprint 13) · openapi-typescript 7.13
