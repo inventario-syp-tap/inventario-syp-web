@@ -35,16 +35,18 @@ test('exporta a WinConta el asiento de costo de ventas de un mes cerrado', async
   const { page, api } = await sesion('contadora')
   const anioActual = Number(hoyLima().slice(0, 4))
 
-  // Un mes cerrado con ventas (este año o el anterior). Si no hay, se cierra por la API el primer mes abierto con
-  // ventas de este año y al final se reabre: la base queda como estaba (salvo el historial de exportaciones).
+  // Un mes cerrado con ventas (este año o el anterior). Si no hay, se cierra por la API el primer mes abierto de este
+  // año (solo ese se puede cerrar) si tiene ventas, y al final se reabre: la base queda como estaba (salvo el
+  // historial de exportaciones).
   let elegido: PeriodoConVentas | undefined
   for (const anio of [anioActual, anioActual - 1]) {
-    elegido ??= (await mesesDe(api, anio)).find((p) => p.estado === 'CERRADO' && conVentas(p))
+    elegido ??= (await mesesDe(api, anio)).findLast((p) => p.estado === 'CERRADO' && conVentas(p))
   }
   let cerradoPorLaPrueba = false
   if (!elegido) {
-    elegido = (await mesesDe(api, anioActual)).find((p) => p.estado === 'ABIERTO' && conVentas(p))
-    expect(elegido, 'No hay meses con ventas: corre antes 02-operaciones o ejecuta `pnpm run db:demo`.').toBeDefined()
+    const primerAbierto = (await mesesDe(api, anioActual)).find((p) => p.estado === 'ABIERTO')
+    elegido = primerAbierto && conVentas(primerAbierto) ? primerAbierto : undefined
+    expect(elegido, 'No hay un mes cerrado con ventas: corre antes 02-operaciones o ejecuta `pnpm run db:demo`.').toBeDefined()
     await api.post(`/periodos/${elegido!.anio}/${elegido!.mes}/cerrar`)
     cerradoPorLaPrueba = true
   }

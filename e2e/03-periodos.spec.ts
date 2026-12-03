@@ -1,12 +1,12 @@
-// Periodos: cerrar un mes y reabrirlo con motivo. Se usa el primer mes abierto con movimientos del año en curso, y la
-// prueba lo deja como lo encontró (abierto).
+// Periodos: cerrar un mes y reabrirlo con motivo. Solo se cierra un mes con el anterior cerrado y solo se reabre el
+// último cerrado (UI-UX §5.9): se usa el PRIMER mes abierto del año en curso, y la prueba lo deja abierto, como estaba.
 import { expect, hoyLima, nombrePeriodo, periodosDe, test } from './apoyo.ts'
 
 test('cierra un mes abierto y lo reabre con motivo', async ({ sesion }) => {
   const { page, api } = await sesion('contadora')
   const anio = Number(hoyLima().slice(0, 4))
-  const mes = (await periodosDe(api, anio)).find((p) => p.estado === 'ABIERTO' && p.tieneMovimientos)
-  expect(mes, `No hay meses abiertos con movimientos en ${anio}: ejecuta \`pnpm run db:demo\` en la API.`).toBeDefined()
+  const mes = (await periodosDe(api, anio)).find((p) => p.estado === 'ABIERTO')
+  expect(mes, `No hay meses abiertos en ${anio}: ejecuta \`pnpm run db:demo\` en la API.`).toBeDefined()
   const nombre = nombrePeriodo(anio, mes!.mes)
 
   await page.goto(`/inventario/periodos?anio=${anio}`)
