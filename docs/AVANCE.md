@@ -17,7 +17,7 @@
 | S9 Kardex y periodos (WEB) | ✅ terminado | `sprint/09-kardex-periodos` | 15/11/2026 |
 | S10 Libros y reportes (WEB) | ✅ terminado | `sprint/10-libros-reportes` | 15/11/2026 |
 | S11 Contabilidad y control (WEB) | ✅ terminado | `sprint/11-contabilidad-control` | 21/11/2026 |
-| S12 Dashboard y datos (WEB) | pendiente | `sprint/12-dashboard-datos` | |
+| S12 Dashboard y datos (WEB) | ✅ terminado (falta /cerrar-sprint) | `sprint/12-dashboard-datos` | |
 | S13 Calidad y entrega (WEB) | pendiente | `sprint/13-calidad-entrega` | |
 
 ## Línea base (kit inicial, 08/10/2026)
@@ -28,6 +28,89 @@
 ## Bitácora
 
 <!-- /cerrar-sprint agrega aquí una sección por sprint -->
+
+### S12 — dashboard-datos (02/12/2026)
+
+Rama `sprint/12-dashboard-datos`. Tipos regenerados con `pnpm run api:tipos`:
+- 7 rutas nuevas: `GET /dashboard`, `GET /auditoria`, `GET /auditoria/accesos`, `GET /respaldo/descargar`, `GET /respaldo/exportar-datos`, `POST /tomas-inventario/{id}/recalcular` y `/anular`.
+- `ParidadDto` agrega `mensual` y `libro121`.
+- `TomaDto` agrega el estado `ANULADA` y los campos `anuladaEn`, `anuladaPor` y `motivoAnulacion`.
+- Errores nuevos: `TOMA_ANULADA`, `RESPALDO_NO_DISPONIBLE` y `RESPALDO_FALLIDO`.
+
+**Qué se hizo**
+- **Inicio = Dashboard** (`/inventario?anio&mes`, todos):
+  - una tarjeta por producto (Stock TN, Valor S/, Costo promedio y compras/ventas del mes), los totales y el chip del estado del mes;
+  - alertas con ícono, texto y enlace interno (`rutaDeAlerta` rechaza `//…` y URL absolutas);
+  - la toma de inventario del año con su recordatorio;
+  - gráfico «Toneladas por mes» (recharts diferido) con la tabla de cifras;
+  - esqueletos, estado vacío con «Registrar compra» y error con Reintentar.
+- **Paridad con Excel** (`/inventario/paridad?anio&producto`, solo A):
+  - «Verificar paridad» bajo demanda;
+  - tablas mensuales TN y S/ con ✓ o ✗ por celda (Excel, Sistema y Dif.);
+  - asientos del año y diferencias conocidas del libro 12.1 con motivo, decisión y estado;
+  - en demo (`/salud` demo o 409 `NO_DISPONIBLE_EN_DEMO`) muestra un aviso.
+  - Comparte la consulta y la caché con Importación. **La pantalla de Importación no cambió**: solo su prueba, por los campos nuevos del tipo.
+- **Auditoría** (`/inventario/auditoria`, solo A):
+  - pestañas Cambios y Accesos, con la pestaña, los filtros y la página guardados en la URL;
+  - filtros con react-hook-form + zod («Hasta» ≥ «Desde»);
+  - `TablaDatos` paginada en el servidor (50 por página);
+  - diálogo de detalle con antes y después, donde cada cambio lleva ícono y el texto "Cambió".
+- **Respaldo** (`/inventario/respaldo`, solo A):
+  - «Descargar respaldo» (.dump) y «Exportar datos a Excel», con aviso de datos personales y confirmación;
+  - "Generando…" mientras se arma el archivo;
+  - errores 409 `RESPALDO_NO_DISPONIBLE`, 503 `RESPALDO_FALLIDO`, 429 (límite de 3/min) y tiempo agotado en la tarjeta, con Reintentar.
+- **Toma de inventario**:
+  - «Recalcular» y «Anular» (motivo obligatorio) para A y C, en una toma en BORRADOR sin decisiones ni comprobantes;
+  - el resultado del recálculo muestra "antes → ahora";
+  - una toma ANULADA muestra quién, cuándo y el motivo, y en la lista sale atenuada;
+  - «Volver a calcular» (`TOMA_DESACTUALIZADA`) recalcula la misma toma.
+- **Cliente** (`api/cliente.ts`): un 503 con `RESPALDO_FALLIDO` no se repite. Las descargas de respaldo van con `idempotente: false` y un tiempo de 4 min por intento, así que tampoco se repiten ante un 504 o un tiempo agotado.
+- **Mensajes:**
+  - `lib/errores.ts`: los 3 códigos nuevos;
+  - `lib/alertas.ts` e `IconoAlerta`: las alertas nuevas del dashboard.
+- **Documentación:**
+  - `CONTRATO-API.md`: tabla §6 y §6.7 (nuevo);
+  - `UI-UX.md`: §3, §5.2, §5.15, §5.20–5.22 y §6.
+
+**Decisiones** (aprobadas por el equipo)
+- **Paridad solo para ADMIN**, igual que la API. Se corrigieron `paginas.ts`, `UI-UX.md` §3 y §5.20, y `CONTRATO-API.md`.
+- **«Volver a calcular»** usa `POST /recalcular` sobre la misma toma. Ya no crea una toma nueva. Las tomas que el S11 dejó "Reemplazadas" se siguen marcando, pero una ANULADA no cuenta como reemplazo.
+- **Periodo del dashboard**: la barra superior aún no tiene un selector de periodo global, así que el dashboard usa su propio `SelectorPeriodo` y guarda el periodo en la URL.
+
+**Bundle** (`pnpm run build`)
+
+| | `index` | Carga inicial (JS) |
+|---|---|---|
+| Antes | 506.61 kB | 762.79 kB (gzip 242.09) |
+| Después | 633.21 kB | 764.92 kB (gzip 243.20) |
+
+`index` crece porque el empaquetador fusionó en él chunks que la carga inicial ya descargaba; la carga real solo sube ~2 kB. recharts queda en un chunk diferido (`BarChart-*.js`, compartido con el gráfico de margen) y `grafico-toneladas` pesa 3.45 kB. Las cuatro pantallas nuevas también se cargan diferidas.
+
+**Revisor-ux**: aprobado con observaciones, sin hallazgos críticos ni altos. Se corrigieron los 8:
+- **Medios:**
+  - el respaldo ya no se repite solo ante un 504 o un tiempo agotado (tiene prueba);
+  - el foco pasa al título del paso 4 después de «Volver a calcular» (tiene prueba).
+- **Bajos:**
+  - los botones bloqueados se ven atenuados;
+  - el aviso del recálculo solo aparece mientras falta resolver;
+  - el error del recálculo trae Reintentar;
+  - Paridad anuncia el final de la verificación;
+  - se documentó en el código el supuesto de 100 usuarios del filtro;
+  - se corrigió un espacio en `errores.ts`.
+
+**Números**: `pnpm run verificar:todo` en verde. Lint sin errores (las 6 advertencias previas), 433 pruebas en 47 archivos, build correcto, Hooks OK y SIN DATOS REALES.
+
+**Cómo probar** (API: `pnpm run db:demo` + `pnpm run start:demo`; web: `pnpm run dev` → http://localhost:5173)
+- Dashboard: cualquier usuario `*.demo@syp.invalid`. Cambia el mes y prueba los enlaces de las alertas.
+- Toma de inventario: con `contadora.demo@syp.invalid`, crea una toma, usa «Recalcular» y luego «Anular» con un motivo. Con `consulta.demo@syp.invalid` no deben aparecer esos botones.
+- Paridad, Auditoría y Respaldo: con `admin.demo@syp.invalid`.
+  - En Paridad debe salir el aviso de demostración.
+  - En Auditoría, el ingreso que acabas de hacer aparece en Accesos.
+  - En Respaldo, si la API no tiene la conexión directa a la base, aparece el mensaje del 409.
+
+**Pendiente**
+- El selector de periodo global en la barra superior, que afecta a todas las pantallas.
+- Pruebas E2E del S13.
 
 ### Entorno de demostración (D-35, rama `feat/entorno-demo`, 30/11/2026)
 - **Marca de demostración:** «DEMOSTRACIÓN · datos ficticios» en la barra superior y en el login, solo si `GET /salud` trae `demo: true`. Está en `api/salud.ts` y en `componentes/comunes/etiqueta-demo.tsx`.
