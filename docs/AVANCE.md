@@ -18,7 +18,7 @@
 | S10 Libros y reportes (WEB) | ✅ terminado | `sprint/10-libros-reportes` | 15/11/2026 |
 | S11 Contabilidad y control (WEB) | ✅ terminado | `sprint/11-contabilidad-control` | 21/11/2026 |
 | S12 Dashboard y datos (WEB) | ✅ terminado | `sprint/12-dashboard-datos` | 02/12/2026 |
-| S13 Calidad y entrega (WEB) | 🔄 en curso (faltan las E2E contra la API demo) | `sprint/13-calidad-entrega` | |
+| S13 Calidad y entrega (WEB) | 🔄 en curso (listo para `/cerrar-sprint`) | `sprint/13-calidad-entrega` | |
 
 ## Línea base (kit inicial, 08/10/2026)
 
@@ -71,20 +71,29 @@ pnpm exec playwright show-report                   # informe HTML (playwright-re
 - Si en esa terminal hay un `API_PROXY_TARGET` que no es local (o un `.env` que apunta a la nube), se detiene: `Remove-Item Env:API_PROXY_TARGET` o corrige el `.env`.
 - Las capturas y trazas de fallos quedan en `test-results/` (no se sube). Son de la base demo, pero solo se publican las que una persona registre en `docs/archivos-revisados.txt`.
 
-**Auditoría de dependencias** (`pnpm audit`, 02/12/2026)
-- `pnpm audit --prod`: **sin vulnerabilidades**. No hay nada que corregir en producción.
-- `pnpm audit` completo: 10 avisos (1 crítico, 8 moderados y 1 bajo), **todos dentro de la CLI `shadcn` 4.22.1** (devDependency que solo se usa para agregar componentes; no va al paquete del navegador):
-  - `cross-spawn` < 7.1.0 (crítico), por `@modelcontextprotocol/sdk`, `@shadcn/registry`, `execa` y `@dotenvx/dotenvx`;
-  - `hono` ≤ 4.13.15 y `@hono/node-server` < 2.1.6, por `@modelcontextprotocol/sdk`;
-  - `minimatch` ≤ 11.0.7, por `ts-morph`.
-- No se cambió nada (la consigna era corregir solo producción). Opciones para decidir: subir `shadcn` a 4.23.1 (misma versión mayor; su árbol cambia a `@modelcontextprotocol/server`) o `pnpm.overrides` de parche para `cross-spawn`, `hono` y `@hono/node-server`. El de `minimatch` exige su versión mayor 11.
+**Resultado de las E2E** (contra la API local en modo demo, con `pnpm run db:demo` antes de cada corrida)
+
+| Corrida | Resultado | Causa | Corrección |
+|---|---|---|---|
+| 1.ª | 9 fallidas y 2 sin correr | Modo estricto de Playwright: `getByLabel('Contraseña')` coincidía con el campo y con el botón «Mostrar contraseña» (`e2e/apoyo.ts`, login). Fallaba toda prueba que ingresa. | `738db55`: selectores exactos (`exact: true`) en todo `e2e/`. También `getByRole('button', { name: 'Guardar' })`, que coincidía con «Guardar y nueva», y los nombres de etiquetas, botones, diálogos y títulos. |
+| 2.ª | 10 de 11 | `03-periodos`: la tarjeta es el grupo «Marzo» (solo el mes), no «Marzo 2026»; la prueba esperó 60 s. | `09992f9`: selector con el nombre real. Además salió un hallazgo de accesibilidad: el botón mostraba «Cerrar mes» pero su nombre era «Cerrar Marzo 2026» (WCAG 2.5.3, el nombre debe contener el texto visible). Con el OK del equipo, `2b7ce3d`: botón «Cerrar mes» + sr-only "de Marzo 2026" y grupo «Marzo 2026» (año sr-only). |
+| 3.ª | **11 de 11 en verde (24.5 s)** | — | — |
+
+Las dos primeras no fueron errores de la aplicación: eran selectores escritos sin el árbol de accesibilidad real. El candado de localhost, las variables `E2E_*` y la API demo funcionaron desde la primera corrida.
+
+**Auditoría de dependencias** (`pnpm audit`)
+- 02/12/2026, `pnpm audit --prod`: **sin vulnerabilidades**, nada que corregir en producción. El `pnpm audit` completo daba 10 avisos (1 crítico, 8 moderados y 1 bajo), todos dentro de la CLI `shadcn` 4.22.1 (devDependency que solo sirve para agregar componentes y no llega al navegador): `cross-spawn` 7.0.6, `hono`, `@hono/node-server` y `minimatch`.
+- 03/12/2026, corrección (misma versión mayor):
+  - `shadcn` 4.22.1 → **4.23.1** (sin peerDependencies). Su árbol ya no trae `hono` ni `@hono/node-server`, y `ts-morph` 28 usa `minimatch` 11.0.10, ya parcheado. El `minimatch` 5.1.9 que queda está fuera del rango vulnerable.
+  - Queda `cross-spawn` 7.0.6 (crítico, GHSA-ghv9-86vm-4v8m), por `execa` y `@dotenvx/dotenvx`: `overrides: cross-spawn: ^7.1.2` en `pnpm-workspace.yaml`. Es la versión 7.1.2 del 29/11/2026, sin peerDependencies y compatible con el `^7.0.6` que piden.
+  - Resultado: `pnpm audit --prod --audit-level high` y `pnpm audit` → **No known vulnerabilities found**.
+  - `pnpm exec shadcn --version` → 4.23.1; `shadcn add --help` responde; `shadcn add button --dry-run` resuelve el registro y no escribe nada (`button.tsx` "skip (identical)").
+  - Cuando se suba `shadcn` o `execa`, revisar con `pnpm audit` si el override sigue haciendo falta.
 
 **Pendientes**
-- Correr las E2E contra la API local demo con el equipo (criterio de aceptación).
 - Capturas del manual (`[CAPTURA: …]`), solo de la base demo y registradas en `docs/archivos-revisados.txt`.
 - Paquete inicial `index-*.js` en **636 kB** (en el S12 eran ~506 kB). Compilando `main` sin este sprint también salen 636 kB: la subida llegó con `fix/react-router-8.5.1`, el único cambio desde el cierre del S12. Hay que revisar la división del paquete; sigue la advertencia de 500 kB.
 - Hallazgos medios y bajos del `revisor-ux` sin corregir (ver abajo).
-- Decidir el `pnpm audit` de desarrollo (arriba).
 - La etiqueta `v1.0.0`, al final, cuando también esté cerrada la API.
 
 **Revisión `revisor-ux`** (todas las pantallas, contraste medido con los tokens): **APROBADO CON OBSERVACIONES**, 0 críticos y sin datos reales. En la segunda verificación, tras las correcciones, ya no queda ningún crítico ni alto.
@@ -111,7 +120,7 @@ Bajas pendientes:
 
 Siguen las bajas de sprints anteriores, ninguna sube de severidad.
 
-**Números**: 449 pruebas en 48 archivos (+13 de `e2e/candado.test.ts`) y 11 E2E en 6 archivos. Lint sin errores (las mismas 6 advertencias previas).
+**Números**: 449 pruebas en 48 archivos (+13 de `e2e/candado.test.ts`); `pnpm test` 3 veces seguidas en verde (~35 s cada una). 11 E2E en 6 archivos, 11/11 en verde contra la API demo local. `pnpm run verificar:todo` en verde: lint sin errores (las mismas 6 advertencias previas), build correcto, Hooks OK y SIN DATOS REALES. `pnpm audit` (prod y completo) sin vulnerabilidades.
 
 ### S12 — dashboard-datos (02/12/2026)
 
