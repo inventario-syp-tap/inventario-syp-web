@@ -108,6 +108,15 @@ Rama `sprint/12-dashboard-datos`. Tipos regenerados con `pnpm run api:tipos`:
   - En Auditoría, el ingreso que acabas de hacer aparece en Accesos.
   - En Respaldo, si la API no tiene la conexión directa a la base, aparece el mensaje del 409.
 
+**Correcciones tras la prueba manual en demo**
+- **Enlace «Ver en el kardex» de las alertas.** Abría el kardex del primer producto (D-COBRE) en el mes de la alerta, no el del producto afectado. Causa, en la web: la API manda `/kardex?productoId=…&anio&mes`, pero el kardex (y los libros) leen `?producto=` desde el S9, así que se perdía el producto. `rutaDeAlerta` ahora:
+  - traduce `productoId` a `producto`;
+  - completa producto, año y mes con los campos de la alerta si el enlace no los trae;
+  - agrega `#comprobante-<id>`, y el kardex resalta y enfoca esa fila, como «Ver la lista».
+  - Cada alerta muestra además dónde está: producto · documento · mes.
+  - Los enlaces a asientos, periodos, saldos iniciales y toma no tienen el problema y pasan tal cual. El del libro 12.1 también traduce `productoId` si viene.
+- **Toma ANULADA:** el título es "Diferencias registradas" (sin el número de paso) y la columna Acción dice "Sin acción (toma anulada)".
+
 **Pendiente**
 - El selector de periodo global en la barra superior, que afecta a todas las pantallas.
 - Pruebas E2E del S13.

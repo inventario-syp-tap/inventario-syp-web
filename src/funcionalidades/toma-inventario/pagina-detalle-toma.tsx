@@ -246,7 +246,10 @@ export function PaginaDetalleToma() {
       )}
 
       <section className="flex flex-col gap-2">
-        <TituloPaso numero={3}>Diferencias</TituloPaso>
+        {/* Una toma anulada ya no sigue los pasos: solo se ve lo que se registró. */}
+        {anulada
+          ? <h2 className="text-base font-semibold">Diferencias registradas</h2>
+          : <TituloPaso numero={3}>Diferencias</TituloPaso>}
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full min-w-[48rem] text-sm">
             <caption className="sr-only">Diferencias de la toma del {formatearFecha(t.fecha)}: saldo del sistema, contado y diferencia en TN</caption>
@@ -282,7 +285,7 @@ export function PaginaDetalleToma() {
                         )}
                         {l.observacion && <span className="text-xs text-muted-foreground">{l.observacion}</span>}
                       </span>
-                    ) : <span className="text-muted-foreground">{l.tipoDiferencia === 'SIN_DIFERENCIA' ? '—' : 'Pendiente'}</span>}
+                    ) : <span className="text-muted-foreground">{anulada ? 'Sin acción (toma anulada)' : l.tipoDiferencia === 'SIN_DIFERENCIA' ? '—' : 'Pendiente'}</span>}
                   </td>
                 </tr>
               ))}

@@ -289,6 +289,11 @@ describe('Toma de inventario — detalle (pasos 3 y 4)', () => {
       expect(screen.queryByRole('button', { name: nombre })).not.toBeInTheDocument()
     }
     expect(screen.queryByRole('list', { name: 'Pasos de la toma de inventario' })).not.toBeInTheDocument()
+    // Sin número de paso ni "Pendiente": solo lo que se registró.
+    expect(screen.getByRole('heading', { name: 'Diferencias registradas' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /^Paso \d de 4/ })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Sin acción (toma anulada)').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Pendiente')).not.toBeInTheDocument()
   })
 
   it.each([

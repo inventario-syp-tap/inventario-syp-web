@@ -89,16 +89,20 @@ function Alertas({ datos }: { datos: Dashboard }) {
 }
 
 function FilaAlerta({ alerta }: { alerta: AlertaDashboard }) {
-  const ruta = rutaDeAlerta(alerta.enlace)
+  const ruta = rutaDeAlerta(alerta)
   const texto = TEXTO_ENLACE_ALERTA[alerta.tipo] ?? 'Ir a la pantalla'
+  // Dónde está: producto, comprobante y mes que manda la API (el mensaje no siempre los dice).
+  const contexto = [alerta.productoCodigo, alerta.documento, alerta.mes ? `${nombreMes(alerta.mes)} ${alerta.anio}` : null]
+    .filter(Boolean).join(' · ')
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <IconoAlerta codigo={alerta.tipo} />
         <p>{alerta.mensaje}</p>
+        {contexto && <p className="text-xs text-muted-foreground">{contexto}</p>}
       </div>
       {ruta && (
-        <Link to={ruta} aria-label={`${texto}: ${alerta.mensaje}`}
+        <Link to={ruta} aria-label={`${texto}: ${alerta.mensaje}${contexto ? ` (${contexto})` : ''}`}
           className="shrink-0 rounded-sm text-sm font-medium underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring">
           {texto}
         </Link>

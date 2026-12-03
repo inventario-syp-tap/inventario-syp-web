@@ -111,6 +111,13 @@ describe('Kardex: tabla', () => {
     expect(fila('E001-0000045')).toHaveAttribute('aria-current', 'true')
   })
 
+  it('S12: el enlace del dashboard (#comprobante-<id>) resalta la fila de ese comprobante', async () => {
+    abrir(['inventario:CONSULTA'], '/inventario/kardex?producto=1&anio=2026&mes=3#comprobante-comp-2')
+    await screen.findByRole('table')
+    await waitFor(() => expect(fila('E001-0000045')).toHaveFocus())
+    expect(fila('E001-0000045')).toHaveAttribute('aria-current', 'true')
+  })
+
   it('clic en una fila abre el panel lateral con el comprobante y el enlace a su detalle', async () => {
     abrir(['inventario:CONSULTA'])
     await screen.findByRole('table')

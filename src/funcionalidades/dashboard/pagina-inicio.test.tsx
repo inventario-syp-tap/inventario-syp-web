@@ -49,7 +49,7 @@ function dashboardDemo(datos: Partial<Dashboard> = {}): Dashboard {
       alerta(),
       alerta({
         tipo: 'STOCK_NEGATIVO', mensaje: 'El saldo de FIERRO queda negativo (-2.5000 TN).', productoId: 1, productoCodigo: 'FIERRO',
-        enlace: '/kardex?productoId=1&anio=2026&mes=3',
+        mes: 3, comprobanteId: 'comp-2', documento: '01-E001-46', enlace: '/kardex?productoId=1&anio=2026&mes=3',
       }),
     ],
     totales: { LIBRO_PENDIENTE_IMPRESION: 1, STOCK_NEGATIVO: 1 },
@@ -94,8 +94,10 @@ describe('Dashboard (Inicio)', () => {
     expect(await screen.findByRole('heading', { name: /^Alertas de 2026/ })).toHaveTextContent('(2)')
     expect(screen.getByRole('link', { name: /^Ir al libro 12\.1: El libro 12\.1 de febrero/ }))
       .toHaveAttribute('href', '/inventario/libros/12-1?anio=2026&mes=2')
-    expect(screen.getByRole('link', { name: /^Ver en el kardex: El saldo de FIERRO queda negativo/ }))
-      .toHaveAttribute('href', '/inventario/kardex?productoId=1&anio=2026&mes=3')
+    // El kardex lee ?producto= y resalta la fila del comprobante (#comprobante-<id>); se ve dónde está la alerta.
+    expect(screen.getByRole('link', { name: /^Ver en el kardex: El saldo de FIERRO queda negativo.*\(FIERRO · 01-E001-46 · Marzo 2026\)$/ }))
+      .toHaveAttribute('href', '/inventario/kardex?anio=2026&mes=3&producto=1#comprobante-comp-2')
+    expect(screen.getByText('FIERRO · 01-E001-46 · Marzo 2026')).toBeInTheDocument()
     expect(screen.getByText('Stock negativo')).toBeInTheDocument()
   })
 
@@ -168,9 +170,29 @@ describe('utilidades del dashboard', () => {
   })
 
   it('rutaDeAlerta: solo rutas internas del módulo', () => {
-    expect(rutaDeAlerta('/periodos?anio=2026')).toBe('/inventario/periodos?anio=2026')
-    expect(rutaDeAlerta('//sitio-externo.invalid/x')).toBeNull()
-    expect(rutaDeAlerta('https://sitio-externo.invalid')).toBeNull()
-    expect(rutaDeAlerta('/\\sitio-externo.invalid')).toBeNull()
+    expect(rutaDeAlerta({ enlace: '/periodos?anio=2026' })).toBe('/inventario/periodos?anio=2026')
+    expect(rutaDeAlerta({ enlace: '//sitio-externo.invalid/x' })).toBeNull()
+    expect(rutaDeAlerta({ enlace: 'https://sitio-externo.invalid' })).toBeNull()
+    expect(rutaDeAlerta({ enlace: '/\\sitio-externo.invalid' })).toBeNull()
+  })
+
+  it('rutaDeAlerta: el kardex abre el producto, año y mes de la alerta y resalta el comprobante', () => {
+    const negativo = { anio: 2026, mes: 3, productoId: 7, comprobanteId: 'comp-9' }
+    expect(rutaDeAlerta({ ...negativo, enlace: '/kardex?productoId=7&anio=2026&mes=3' }))
+      .toBe('/inventario/kardex?anio=2026&mes=3&producto=7#comprobante-comp-9')
+    // Si el enlace no trae el producto o el mes, se completan con los campos de la misma alerta.
+    expect(rutaDeAlerta({ ...negativo, enlace: '/kardex?anio=2026' }))
+      .toBe('/inventario/kardex?anio=2026&producto=7&mes=3#comprobante-comp-9')
+    // Sin datos en la alerta no se inventa nada.
+    expect(rutaDeAlerta({ enlace: '/kardex?anio=2026', productoId: null, mes: null, comprobanteId: null }))
+      .toBe('/inventario/kardex?anio=2026')
+  })
+
+  it('rutaDeAlerta: libro 12.1 con productoId → producto; asientos, periodos, saldos y toma pasan tal cual', () => {
+    expect(rutaDeAlerta({ enlace: '/libros/12-1?anio=2026&mes=2&productoId=3' })).toBe('/inventario/libros/12-1?anio=2026&mes=2&producto=3')
+    expect(rutaDeAlerta({ enlace: '/libros/12-1?anio=2026&mes=2' })).toBe('/inventario/libros/12-1?anio=2026&mes=2')
+    for (const enlace of ['/asientos?anio=2026&mes=2', '/periodos?anio=2026', '/saldos-iniciales?anio=2026', '/toma-inventario?anio=2026']) {
+      expect(rutaDeAlerta({ enlace })).toBe(`/inventario${enlace}`)
+    }
   })
 })
