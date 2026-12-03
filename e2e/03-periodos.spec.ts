@@ -1,6 +1,12 @@
 // Periodos: cerrar un mes y reabrirlo con motivo. Solo se cierra un mes con el anterior cerrado y solo se reabre el
 // último cerrado (UI-UX §5.9): se usa el PRIMER mes abierto del año en curso, y la prueba lo deja abierto, como estaba.
-import { expect, hoyLima, nombrePeriodo, periodosDe, test } from './apoyo.ts'
+import { NOMBRE_MES, expect, hoyLima, nombrePeriodo, periodosDe, test } from './apoyo.ts'
+
+// Nombres accesibles reales (árbol de accesibilidad de la pantalla):
+//   tarjeta  → group "Marzo" (solo el mes: el año está en la página)
+//   botones  → "Cerrar Marzo 2026" (texto visible «Cerrar mes») y "Reabrir Marzo 2026" (texto visible «Reabrir»)
+//   diálogos → alertdialog "Cerrar Marzo 2026" con el botón "Cerrar Marzo 2026"; dialog "Reabrir Marzo 2026" con
+//              el campo "Motivo" y el botón "Reabrir"
 
 test('cierra un mes abierto y lo reabre con motivo', async ({ sesion }) => {
   const { page, api } = await sesion('contadora')
@@ -10,7 +16,7 @@ test('cierra un mes abierto y lo reabre con motivo', async ({ sesion }) => {
   const nombre = nombrePeriodo(anio, mes!.mes)
 
   await page.goto(`/inventario/periodos?anio=${anio}`)
-  const tarjeta = page.getByRole('group', { name: nombre, exact: true })
+  const tarjeta = page.getByRole('group', { name: NOMBRE_MES[mes!.mes - 1], exact: true })
 
   // Cerrar
   await tarjeta.getByRole('button', { name: `Cerrar ${nombre}`, exact: true }).click()
