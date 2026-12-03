@@ -32,7 +32,8 @@ afterEach(() => {
 const abrir = (roles: string[]) =>
   renderizarEnRuta(<PaginaPeriodos />, { ruta: '/inventario/periodos?anio=2026', patron: '/inventario/periodos', roles })
 
-const tarjeta = (mes: string) => screen.getByRole('group', { name: mes })
+// El título muestra solo el mes; el año va en un sr-only, así que el grupo se llama "Marzo 2026".
+const tarjeta = (mes: string) => screen.getByRole('group', { name: `${mes} 2026` })
 
 describe('Periodos: utilidades', () => {
   it('cerrar solo si el mes anterior no está abierto y no es futuro; reabrir solo el último cerrado', () => {
@@ -137,7 +138,8 @@ describe('Periodos: tarjetas y permisos', () => {
   it('CONTADOR: Cerrar solo en el mes siguiente al último cerrado, Reabrir solo el último cerrado; sin Cerrar en bloque', async () => {
     abrir(['inventario:CONTADOR'])
     await screen.findAllByRole('group')
-    expect(screen.getAllByRole('button', { name: /^Cerrar [A-Z]/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Cerrar Marzo 2026'])
+    // WCAG 2.5.3: el nombre contiene el texto visible «Cerrar mes» y dice el mes (sr-only).
+    expect(screen.getAllByRole('button', { name: /^Cerrar mes de / }).map((b) => b.textContent)).toEqual(['Cerrar mes de Marzo 2026'])
     expect(screen.getAllByRole('button', { name: /^Reabrir / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Reabrir Febrero 2026'])
     expect(screen.queryByRole('button', { name: 'Cerrar en bloque' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Cierre anual 2026/ })).toHaveAttribute('href', '/inventario/periodos/cierre-anual?anio=2026')
@@ -164,7 +166,7 @@ describe('Periodos: cerrar', () => {
       diferenciasConCierreAnterior: [],
     })
     abrir(['inventario:CONTADOR'])
-    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar Marzo 2026' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar mes de Marzo 2026' }))
     const dialogo = await screen.findByRole('alertdialog', { name: 'Cerrar Marzo 2026' })
     expect(within(dialogo).getByText('Hay 1 saldo negativo en el mes (no impiden el cierre)')).toBeInTheDocument()
     expect(within(dialogo).getByRole('link', { name: /FIERRO · 20\/03\/2026 · E001-0000045/ }))
@@ -189,7 +191,7 @@ describe('Periodos: cerrar', () => {
       ],
     })
     abrir(['inventario:CONTADOR'])
-    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar Marzo 2026' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar mes de Marzo 2026' }))
     const dialogo = await screen.findByRole('alertdialog', { name: 'Cerrar Marzo 2026' })
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar Marzo 2026' }))
     const aviso = (await screen.findByText('Marzo 2026 cerrado, con advertencias')).closest('[role="status"]') as HTMLElement
@@ -206,7 +208,7 @@ describe('Periodos: cerrar', () => {
       })
     })
     abrir(['inventario:CONTADOR'])
-    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar Marzo 2026' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar mes de Marzo 2026' }))
     const dialogo = await screen.findByRole('alertdialog', { name: 'Cerrar Marzo 2026' })
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar Marzo 2026' }))
     expect(await within(dialogo).findByText(
@@ -223,7 +225,7 @@ describe('Periodos: cerrar', () => {
     ] as const) {
       api.en('POST', '/periodos/2026/3/cerrar', () => { throw new ErrorApi(422, codigo, 'x') })
       const { unmount } = abrir(['inventario:CONTADOR'])
-      await userEvent.click(await screen.findByRole('button', { name: 'Cerrar Marzo 2026' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Cerrar mes de Marzo 2026' }))
       const dialogo = await screen.findByRole('alertdialog')
       await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar Marzo 2026' }))
       expect(await within(dialogo).findByText(mensaje)).toBeInTheDocument()
@@ -234,7 +236,7 @@ describe('Periodos: cerrar', () => {
   it('CONFLICTO_CONCURRENTE al cerrar: "Reintentar" vuelve a cargar los periodos sin reenviar', async () => {
     api.en('POST', '/periodos/2026/3/cerrar', () => { throw new ErrorApi(409, 'CONFLICTO_CONCURRENTE', 'x') })
     abrir(['inventario:CONTADOR'])
-    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar Marzo 2026' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar mes de Marzo 2026' }))
     const dialogo = await screen.findByRole('alertdialog')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar Marzo 2026' }))
     expect(await within(dialogo).findByText('Otro usuario modificó estos datos al mismo tiempo.')).toBeInTheDocument()
