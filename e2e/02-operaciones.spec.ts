@@ -24,23 +24,23 @@ test.beforeAll(async ({ sesion }) => {
 })
 
 async function elegirTercero(page: Page, rol: 'Proveedor' | 'Cliente', tercero: Tercero) {
-  await page.getByRole('combobox', { name: rol }).click()
-  await page.getByPlaceholder('RUC, DNI o razón social…').fill(tercero.razonSocial)
+  await page.getByRole('combobox', { name: rol, exact: true }).click()
+  await page.getByPlaceholder('RUC, DNI o razón social…', { exact: true }).fill(tercero.razonSocial)
   await page.getByRole('option', { name: literal(tercero.razonSocial) }).first().click()
 }
 
 async function llenarCabecera(page: Page, numero: string) {
-  await page.getByLabel('Serie').fill('F001')
+  await page.getByLabel('Serie', { exact: true }).fill('F001')
   await page.getByLabel('Número', { exact: true }).fill(numero)
-  const establecimiento = page.getByLabel('Establecimiento')
+  const establecimiento = page.getByLabel('Establecimiento', { exact: true })
   if ((await establecimiento.inputValue()) === '') await establecimiento.selectOption({ index: 1 })
 }
 
 async function llenarLinea(page: Page, { cantidad, precio, etiquetaPrecio }: { cantidad: string; precio: string; etiquetaPrecio: string }) {
-  await page.getByLabel('Producto de la línea 1').selectOption({ label: `${producto.codigo} · ${producto.descripcion}` })
-  await page.getByLabel('Descripción de la línea 1').fill('Prueba E2E')
-  await page.getByLabel('Cantidad en TN de la línea 1').fill(cantidad)
-  await page.getByLabel(`${etiquetaPrecio}, línea 1`).fill(precio)
+  await page.getByLabel('Producto de la línea 1', { exact: true }).selectOption({ label: `${producto.codigo} · ${producto.descripcion}` })
+  await page.getByLabel('Descripción de la línea 1', { exact: true }).fill('Prueba E2E')
+  await page.getByLabel('Cantidad en TN de la línea 1', { exact: true }).fill(cantidad)
+  await page.getByLabel(`${etiquetaPrecio}, línea 1`, { exact: true }).fill(precio)
 }
 
 test('registra una compra y abre su detalle', async ({ sesion }) => {
@@ -52,7 +52,7 @@ test('registra una compra y abre su detalle', async ({ sesion }) => {
   await llenarLinea(page, { cantidad: '10', precio: '1000', etiquetaPrecio: 'Costo S/ x TN (sin IGV)' })
   await expect(page.getByText(/Total 10\.0000 TN · S\/ 10,000\.00/)).toBeVisible()
 
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(page.getByText(/Compra F001-\d+ registrada/)).toBeVisible()
   await expect(page).toHaveURL(/\/inventario\/comprobantes\/[^/]+$/)
   expect(await comprobantesConNumero(api, numero)).toHaveLength(1)
@@ -68,7 +68,7 @@ test('registra una venta con el stock disponible a la vista', async ({ sesion })
   await expect(page.getByText(/Disponible al \d{2}\/\d{2}\/\d{4}: /)).toBeVisible()
   await expect(page.getByText(/Queda en negativo/)).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(page.getByText(/Venta F001-\d+ registrada/)).toBeVisible()
   await expect(page).toHaveURL(/\/inventario\/comprobantes\/[^/]+$/)
   expect(await comprobantesConNumero(api, numero)).toHaveLength(1)
@@ -85,12 +85,12 @@ test('una venta que deja stock negativo avisa «Queda en negativo», pide confir
 
   const [respuesta] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/comprobantes/ventas') && r.request().method() === 'POST'),
-    page.getByRole('button', { name: 'Guardar' }).click(),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ])
   expect(respuesta.status()).toBe(409)
-  const dialogo = page.getByRole('alertdialog', { name: 'El stock quedará en negativo' })
+  const dialogo = page.getByRole('alertdialog', { name: 'El stock quedará en negativo', exact: true })
   await expect(dialogo).toBeVisible()
-  await dialogo.getByRole('button', { name: 'Cancelar' }).click()
+  await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
   await expect(dialogo).toBeHidden()
 
   // Sigue en el formulario y la API no registró nada con ese número.

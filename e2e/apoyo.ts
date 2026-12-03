@@ -24,11 +24,11 @@ export function passwordDe(cuenta: Cuenta): string {
 
 /** Escribe correo y contraseña en /login y devuelve el access token de la respuesta (no se guarda en disco). */
 export async function ingresarPorPantalla(page: Page, cuenta: Cuenta): Promise<string> {
-  await page.getByLabel('Correo').fill(correoDe(cuenta))
-  await page.getByLabel('Contraseña').fill(passwordDe(cuenta))
+  await page.getByLabel('Correo', { exact: true }).fill(correoDe(cuenta))
+  await page.getByLabel('Contraseña', { exact: true }).fill(passwordDe(cuenta))
   const [respuesta] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith(`${BASE_API}/auth/login`) && r.request().method() === 'POST'),
-    page.getByRole('button', { name: 'Ingresar' }).click(),
+    page.getByRole('button', { name: 'Ingresar', exact: true }).click(),
   ])
   expect(respuesta.status(), `el login de ${correoDe(cuenta)} debe responder 200`).toBe(200)
   const { accessToken } = (await respuesta.json()) as { accessToken: string }

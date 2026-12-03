@@ -25,7 +25,7 @@ test('descarga el PDF del libro 12.1 del mes en curso', async ({ sesion }) => {
 
   const [descarga] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: `Descargar PDF del libro 12.1 de ${nombrePeriodo(anio, mes)}` }).click(),
+    page.getByRole('button', { name: `Descargar PDF del libro 12.1 de ${nombrePeriodo(anio, mes)}`, exact: true }).click(),
   ])
   expect(descarga.suggestedFilename()).toMatch(/\.pdf$/)
   expect(await primerosBytes(descarga, 5)).toBe('%PDF-')
@@ -55,13 +55,13 @@ test('exporta a WinConta el asiento de costo de ventas de un mes cerrado', async
 
   try {
     await page.goto(`/inventario/asientos?anio=${anio}&mes=${mes}`)
-    await page.getByRole('button', { name: `Exportar a WinConta el asiento de costo de ventas de ${periodo}` }).click()
+    await page.getByRole('button', { name: `Exportar a WinConta el asiento de costo de ventas de ${periodo}`, exact: true }).click()
     const dialogo = page.getByRole('dialog', { name: new RegExp(`^Exportar a WinConta · .* · ${periodo}$`) })
-    await dialogo.getByLabel('N.° de asiento').fill('0001')
-    await dialogo.getByLabel('Tipo de cambio').fill('3.750')
+    await dialogo.getByLabel('N.° de asiento', { exact: true }).fill('0001')
+    await dialogo.getByLabel('Tipo de cambio', { exact: true }).fill('3.750')
     const [descarga] = await Promise.all([
       page.waitForEvent('download'),
-      dialogo.getByRole('button', { name: 'Exportar y descargar' }).click(),
+      dialogo.getByRole('button', { name: 'Exportar y descargar', exact: true }).click(),
     ])
     expect(descarga.suggestedFilename()).toMatch(/\.xlsx$/)
     expect(await primerosBytes(descarga, 2)).toBe('PK') // un .xlsx es un ZIP
