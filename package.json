@@ -17,6 +17,7 @@
     "test:cov": "vitest run --coverage",
     "api:tipos": "openapi-typescript ../inventario-syp-api/docs/openapi.json -o src/api/esquema.d.ts",
     "revisar:datos": "node scripts/revisar-datos-publicos.mjs",
+    "test:e2e": "node scripts/e2e.mjs",
     "verificar:todo": "pnpm run revisar:datos && pnpm run lint && pnpm test && pnpm run build && node .claude/hooks/probar-hooks.mjs"
   },
   "dependencies": {
@@ -39,6 +40,7 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "@tailwindcss/vite": "4.3.3",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
