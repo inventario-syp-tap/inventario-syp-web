@@ -18,7 +18,7 @@
 | S10 Libros y reportes (WEB) | ✅ terminado | `sprint/10-libros-reportes` | 15/11/2026 |
 | S11 Contabilidad y control (WEB) | ✅ terminado | `sprint/11-contabilidad-control` | 21/11/2026 |
 | S12 Dashboard y datos (WEB) | ✅ terminado | `sprint/12-dashboard-datos` | 02/12/2026 |
-| S13 Calidad y entrega (WEB) | 🔄 en curso (listo para `/cerrar-sprint`) | `sprint/13-calidad-entrega` | |
+| S13 Calidad y entrega (WEB) | ✅ terminado | `sprint/13-calidad-entrega` | 03/12/2026 |
 
 ## Línea base (kit inicial, 08/10/2026)
 
@@ -29,7 +29,7 @@
 
 <!-- /cerrar-sprint agrega aquí una sección por sprint -->
 
-### S13 — calidad-entrega (en curso)
+### S13 — calidad-entrega (03/12/2026)
 
 Rama `sprint/13-calidad-entrega` desde `main` (con `fix/react-router-8.5.1`).
 
@@ -50,6 +50,25 @@ Rama `sprint/13-calidad-entrega` desde `main` (con `fix/react-router-8.5.1`).
 - **Manual de usuario**: `docs/MANUAL-DE-USUARIO.md`, para la contadora y el asistente (por tarea) y para el administrador, con marcadores `[CAPTURA: nombre.png]`.
 - **`pnpm audit`**: ver "Auditoría de dependencias".
 - **README**: requisitos, instalar, probar, E2E y desplegar (producción, proyecto demo de Vercel y red local).
+
+**Decisiones** (aprobadas por el equipo)
+- `@playwright/test` **1.64.1** exacta, la que fija CLAUDE.md (no la 1.65), sin peerDependencies.
+- Las E2E **solo contra localhost** y con la API en modo demo (doble candado y `/salud` → `demo: true`). Contraseñas solo en `E2E_PASSWORD` y `E2E_ADMIN_PASSWORD`. Fuera del CI.
+- La venta con stock negativo se **cancela** en el diálogo y se comprueba que no se guardó. Los números de comprobante son únicos por corrida y `pnpm run db:demo` es requisito.
+- Pruebas estables con `maxWorkers: 6` y esperas de 5 s, **sin reintentos** que oculten fallos.
+- Se corrigió lo crítico y alto del `revisor-ux` (borde de controles a 3:1), más las pestañas AA y, con el OK del equipo, el nombre accesible del cierre de mes (WCAG 2.5.3: «Cerrar mes de Marzo 2026») y el año en el nombre de la tarjeta. Los medios y bajos restantes quedan como pendientes.
+- Auditoría de desarrollo: `shadcn` 4.23.1 y un override de parche (`cross-spawn` ^7.1.2) en `pnpm-workspace.yaml`, sin subir versiones mayores.
+
+**Cómo probar**
+```powershell
+pnpm run verificar:todo          # revisar:datos, lint, 449 pruebas, build y hooks
+pnpm test ; pnpm test ; pnpm test  # tres veces seguidas en verde
+pnpm audit --prod --audit-level high ; pnpm audit
+```
+1. E2E: con la API en modo demo (`pnpm run db:demo` y `pnpm run start:demo`), sigue "Cómo correr las E2E": deben pasar las 11.
+2. Candado: con `$env:API_PROXY_TARGET = "https://api.ejemplo.invalid"`, `pnpm run test:e2e` se detiene con el mensaje; sin `E2E_PASSWORD`, también. Después: `Remove-Item Env:API_PROXY_TARGET`.
+3. Accesibilidad: `pnpm run dev` → http://localhost:5173/inventario/periodos con `contadora.demo@syp.invalid`. Los bordes de los campos se distinguen en tema claro y oscuro, y con NVDA la tarjeta se anuncia "Marzo 2026, grupo" y su botón "Cerrar mes de Marzo 2026".
+4. Manual: `docs/MANUAL-DE-USUARIO.md`. Cada `[CAPTURA: …]` se toma de la base demo.
 
 **Cómo correr las E2E (PowerShell)**
 ```powershell
