@@ -12,7 +12,7 @@ const REPO_PRIVADO = 'inventario-syp-api';
 const VERSIONES = {
   react: /^\^?19(\.|$)/,
   'react-dom': /^\^?19(\.|$)/,
-  'react-router': /^\^?8\.4(\.|$)/,
+  'react-router': /^\^?8\.(4|5)(\.|$)/,
   '@tanstack/react-query': /^\^?5(\.|$)/,
   '@tanstack/react-table': /^\^?8\.21(\.|$)/,
   zod: /^\^?4(\.|$)/,

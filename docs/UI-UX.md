@@ -32,7 +32,8 @@ Se definen en `src/estilos/globals.css` con variables CSS y `@theme inline` de T
 | `--muted` | `#EEF1F5` | `#1E232C` | filas de SALDO INICIAL y subtotales, encabezados secundarios |
 | `--muted-foreground` | `#5B616B` | `#A2A8B3` | etiquetas y ayudas |
 | `--secondary` / `--accent` | `#EEF1F5` | `#1E232C` | botones secundarios, hover de menús |
-| `--border` / `--input` | `#DEDFDA` | `#2A303B` | bordes, divisores, bordes de campos |
+| `--border` | `#DEDFDA` | `#2A303B` | bordes de tarjetas y tablas, divisores (decorativos) |
+| `--input` | `#868B94` | `#6B7280` | borde de campos, selects, casillas, radios y switch: ≥ 3:1 sobre tarjeta y fondo (WCAG 1.4.11, S13); los campos deshabilitados usan `bg-muted` |
 | `--primary` | `#1F4E79` | `#6AA5DB` | azul acero: botones principales, navegación activa, encabezados de tabla |
 | `--primary-foreground` | `#FFFFFF` | `#0F1115` | texto sobre primario |
 | `--ring` | `#1F4E79` | `#6AA5DB` | anillo de foco |

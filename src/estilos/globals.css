@@ -73,7 +73,8 @@
   --accent: #eef1f5;
   --accent-foreground: #1c1f24;
   --border: #dedfda;
-  --input: #dedfda;
+  /* Borde de campos, selects, casillas, radios y switch: 3.42:1 sobre la tarjeta y 3.16:1 sobre el fondo (WCAG 1.4.11, S13). */
+  --input: #868b94;
   --primary: #1f4e79;
   --primary-foreground: #ffffff;
   --ring: #1f4e79;
@@ -112,7 +113,8 @@
   --accent: #1e232c;
   --accent-foreground: #e7e9ee;
   --border: #2a303b;
-  --input: #2a303b;
+  /* Borde de los controles en oscuro: 3.60:1 sobre la tarjeta y 3.91:1 sobre el fondo (WCAG 1.4.11, S13). */
+  --input: #6b7280;
   --primary: #6aa5db;
   --primary-foreground: #0f1115;
   --ring: #6aa5db;

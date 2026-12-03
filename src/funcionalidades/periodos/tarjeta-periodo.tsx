@@ -39,7 +39,10 @@ export function TarjetaPeriodo({ periodo: p, puedeCerrar, puedeReabrir, alCerrar
   return (
     <Card size="sm" role="group" className="w-full gap-3" aria-labelledby={`periodo-${p.periodo}`}>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle id={`periodo-${p.periodo}`} className="text-base">{nombreMes(p.mes)}</CardTitle>
+        {/* El grupo se llama "Marzo 2026" para el lector de pantalla; a la vista basta el mes (el año está en la página). */}
+        <CardTitle id={`periodo-${p.periodo}`} className="text-base">
+          {nombreMes(p.mes)}{' '}<span className="sr-only">{p.anio}</span>
+        </CardTitle>
         <ChipEstadoPeriodo estado={p.estado} />
       </CardHeader>
       <CardContent>
@@ -106,9 +109,10 @@ export function TarjetaPeriodo({ periodo: p, puedeCerrar, puedeReabrir, alCerrar
       {(puedeCerrar || puedeReabrir) && (
         <CardFooter className="gap-2">
           {puedeCerrar && (
-            <Button type="button" size="sm" aria-label={`Cerrar ${nombre}`} onClick={(e) => alCerrar(e.currentTarget)}>
+            // WCAG 2.5.3: el nombre accesible ("Cerrar mes de Marzo 2026") contiene el texto visible «Cerrar mes».
+            <Button type="button" size="sm" onClick={(e) => alCerrar(e.currentTarget)}>
               <LockIcon aria-hidden="true" />
-              Cerrar mes
+              Cerrar mes{' '}<span className="sr-only">de {nombre}</span>
             </Button>
           )}
           {puedeReabrir && (

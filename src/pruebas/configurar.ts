@@ -1,9 +1,13 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
 // Sin `globals` de Vitest, Testing Library no desmonta solo entre pruebas.
 afterEach(() => cleanup())
+
+// `findBy…` y `waitFor` esperan 1 s por defecto: con la PC ocupada, la primera pintura tras la consulta falsa
+// llegó a tardar más (S12, encabezado.test.tsx). 5 s da margen sin ocultar fallos: lo que nunca aparece igual falla.
+configure({ asyncUtilTimeout: 5_000 })
 
 // jsdom no trae lo que usan Radix (popover, checkbox) y cmdk (combobox): versiones mínimas solo para pruebas.
 if (!('ResizeObserver' in globalThis)) {
