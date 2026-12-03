@@ -18,7 +18,7 @@
 | S10 Libros y reportes (WEB) | ✅ terminado | `sprint/10-libros-reportes` | 15/11/2026 |
 | S11 Contabilidad y control (WEB) | ✅ terminado | `sprint/11-contabilidad-control` | 21/11/2026 |
 | S12 Dashboard y datos (WEB) | ✅ terminado | `sprint/12-dashboard-datos` | 02/12/2026 |
-| S13 Calidad y entrega (WEB) | pendiente | `sprint/13-calidad-entrega` | |
+| S13 Calidad y entrega (WEB) | 🔄 en curso (faltan las E2E contra la API demo) | `sprint/13-calidad-entrega` | |
 
 ## Línea base (kit inicial, 08/10/2026)
 
@@ -28,6 +28,90 @@
 ## Bitácora
 
 <!-- /cerrar-sprint agrega aquí una sección por sprint -->
+
+### S13 — calidad-entrega (en curso)
+
+Rama `sprint/13-calidad-entrega` desde `main` (con `fix/react-router-8.5.1`).
+
+**Qué se hizo**
+- **Hook**: commit aparte del cambio del equipo en `.claude/hooks/vigilar-comandos.mjs` (acepta React Router 8.4 u 8.5; `probar-hooks` → Hooks OK).
+- **Pruebas estables** (pendiente del S12 y `encabezado.test.tsx`):
+  - Se reprodujo el fallo con 4 baterías a la vez en la PC de 24 núcleos: 19 fallos al azar en 9 pruebas distintas. Eran esperas `findBy`/`waitFor` de 1 s y escrituras con user-event que pasaban los 15 s.
+  - En `vite.config.ts`, `maxWorkers: 6` (antes un proceso por núcleo, 23). En `src/pruebas/configurar.ts`, `configure({ asyncUtilTimeout: 5_000 })`. Sin reintentos (`retry`): lo que nunca aparece sigue fallando.
+  - Resultado: con las mismas 4 baterías simultáneas, 436/436 en cada una, y `pnpm test` 3 veces seguidas en verde (~35 s cada una).
+- **E2E con Playwright** (`@playwright/test` 1.64.1 exacta, la de CLAUDE.md; sin peerDependencies ni scripts de instalación). Ver "Cómo correr las E2E".
+  - `e2e/01-sesion` (login de contadora.demo con la etiqueta DEMOSTRACIÓN; cambio de contraseña → `CUENTA_DEMO_COMPARTIDA`), `02-operaciones` (compra, venta y venta con «Queda en negativo» cuyo diálogo se **cancela**: se verifica por la API que no se creó), `03-periodos` (cerrar y reabrir con motivo el primer mes abierto), `04-libros-asientos` (PDF del 12.1 y `.xlsx` de WinConta de un mes cerrado), `05-dashboard` (alerta de stock negativo → Kardex con la fila resaltada y enfocada) y `06-permisos` (CONSULTA sin acciones de escritura; ADMIN abre Auditoría y Respaldo).
+  - **Candados**: `scripts/e2e.mjs` y `playwright.config.ts` solo aceptan `localhost`, `127.0.0.1` o `[::1]` para la web (`E2E_BASE_URL`) y para la API (`API_PROXY_TARGET`, de la variable de entorno o de `.env*`, igual que Vite). Además, `e2e/preparar.ts` exige que `/salud` responda `demo: true`. Playwright levanta su propio Vite en el puerto 5174 y nunca reutiliza un `pnpm run dev` abierto. `e2e/candado.test.ts` (Vitest) prueba el candado.
+  - **Contraseñas** solo desde `E2E_PASSWORD` (contadora, asistente y consulta) y `E2E_ADMIN_PASSWORD` (admin.demo). Si falta alguna, `pnpm run test:e2e` se detiene con un mensaje.
+  - Una sesión por cuenta en toda la corrida (fixture de proceso, `workers: 1`): la API admite 5 logins por minuto y rota la cookie de refresh, que no se puede copiar entre contextos. Los datos de preparación (meses abiertos, productos, terceros) se piden a la API con el access token que devuelve el login de la pantalla, solo en memoria.
+  - Números de comprobante únicos por corrida (hora actual + caso). Aun así, **`pnpm run db:demo` antes de cada corrida es requisito**.
+  - Fuera del CI (necesitan la API levantada).
+- **Accesibilidad** (`revisor-ux`, todas las pantallas): APROBADO CON OBSERVACIONES, 0 críticos, 1 alto (corregido). Ver "Revisión revisor-ux".
+- **Manual de usuario**: `docs/MANUAL-DE-USUARIO.md`, para la contadora y el asistente (por tarea) y para el administrador, con marcadores `[CAPTURA: nombre.png]`.
+- **`pnpm audit`**: ver "Auditoría de dependencias".
+- **README**: requisitos, instalar, probar, E2E y desplegar (producción, proyecto demo de Vercel y red local).
+
+**Cómo correr las E2E (PowerShell)**
+```powershell
+# Una vez, en este repo: el Chromium de Playwright 1.64.1
+pnpm exec playwright install chromium
+
+# Terminal 1, en inventario-syp-api: base demo limpia (ANTES DE CADA CORRIDA) y API en modo demo
+pnpm run db:demo
+pnpm run start:demo
+
+# Terminal 2, en este repo: contraseñas solo en variables de esta terminal (no se guardan en archivos)
+$env:E2E_PASSWORD = Read-Host "Contraseña demo"
+$env:E2E_ADMIN_PASSWORD = Read-Host "Contraseña de admin.demo"
+pnpm run test:e2e                                  # las 11 pruebas
+pnpm run test:e2e -- e2e/02-operaciones.spec.ts    # un archivo
+pnpm run test:e2e -- --headed                      # viendo el navegador
+pnpm exec playwright show-report                   # informe HTML (playwright-report/, no se sube)
+```
+- Si en esa terminal hay un `API_PROXY_TARGET` que no es local (o un `.env` que apunta a la nube), se detiene: `Remove-Item Env:API_PROXY_TARGET` o corrige el `.env`.
+- Las capturas y trazas de fallos quedan en `test-results/` (no se sube). Son de la base demo, pero solo se publican las que una persona registre en `docs/archivos-revisados.txt`.
+
+**Auditoría de dependencias** (`pnpm audit`, 02/12/2026)
+- `pnpm audit --prod`: **sin vulnerabilidades**. No hay nada que corregir en producción.
+- `pnpm audit` completo: 10 avisos (1 crítico, 8 moderados y 1 bajo), **todos dentro de la CLI `shadcn` 4.22.1** (devDependency que solo se usa para agregar componentes; no va al paquete del navegador):
+  - `cross-spawn` < 7.1.0 (crítico), por `@modelcontextprotocol/sdk`, `@shadcn/registry`, `execa` y `@dotenvx/dotenvx`;
+  - `hono` ≤ 4.13.15 y `@hono/node-server` < 2.1.6, por `@modelcontextprotocol/sdk`;
+  - `minimatch` ≤ 11.0.7, por `ts-morph`.
+- No se cambió nada (la consigna era corregir solo producción). Opciones para decidir: subir `shadcn` a 4.23.1 (misma versión mayor; su árbol cambia a `@modelcontextprotocol/server`) o `pnpm.overrides` de parche para `cross-spawn`, `hono` y `@hono/node-server`. El de `minimatch` exige su versión mayor 11.
+
+**Pendientes**
+- Correr las E2E contra la API local demo con el equipo (criterio de aceptación).
+- Capturas del manual (`[CAPTURA: …]`), solo de la base demo y registradas en `docs/archivos-revisados.txt`.
+- Paquete inicial `index-*.js` en **636 kB** (en el S12 eran ~506 kB). Compilando `main` sin este sprint también salen 636 kB: la subida llegó con `fix/react-router-8.5.1`, el único cambio desde el cierre del S12. Hay que revisar la división del paquete; sigue la advertencia de 500 kB.
+- Hallazgos medios y bajos del `revisor-ux` sin corregir (ver abajo).
+- Decidir el `pnpm audit` de desarrollo (arriba).
+- La etiqueta `v1.0.0`, al final, cuando también esté cerrada la API.
+
+**Revisión `revisor-ux`** (todas las pantallas, contraste medido con los tokens): **APROBADO CON OBSERVACIONES**, 0 críticos y sin datos reales. En la segunda verificación, tras las correcciones, ya no queda ningún crítico ni alto.
+- **ALTA, corregida**: el borde de campos, selects, casillas y radios tenía 1.3:1 (WCAG 1.4.11). `--input` se separa de `--border`: `#868b94` en claro (3.42:1 sobre la tarjeta y 3.16:1 sobre el fondo) y `#6b7280` en oscuro (3.60:1 y 3.91:1). Los campos deshabilitados pasan a `bg-muted`, porque con el gris nuevo el relleno `bg-input/50` quedaba muy oscuro. `docs/UI-UX.md` §2 tiene la fila nueva.
+- **MEDIA, corregida**: las pestañas inactivas (Configuración, Asientos y Auditoría) tenían 4.20:1; con `text-muted-foreground` pasan a 5.51:1.
+- **BAJA, corregida**: el buscador del combobox de Tercero tenía `border-input/30` y pasa a `border-input`.
+
+Medias pendientes (para un sprint de mejoras):
+- el anillo de foco `ring-ring/50` tiene 2.49:1 y `outline-none` anula el outline global;
+- falta el enlace "Saltar al contenido" y no se mueve el foco al `h1` al navegar;
+- los botones con `disabled` mientras envían hacen perder el foco (usar el patrón `aria-disabled` de `formulario-comprobante`);
+- las consultas auxiliares (productos, catálogos, usuarios) fallan sin aviso ni Reintentar;
+- la cabecera fija del kardex y el `BannerServidor` pueden tapar el elemento enfocado;
+- el atajo `/` de `TablaDatos` es de una sola tecla en todo el documento (WCAG 2.1.4).
+
+Bajas pendientes:
+- foco tras «Quitar el filtro de tercero»;
+- sonner y breadcrumb con textos en inglés;
+- `aria-expanded` en el botón del menú (y documentar Ctrl+B y Alt+T);
+- nombre fijo del botón Mostrar contraseña;
+- `aria-live` del indicador de contraseña;
+- `aria-keyshortcuts` en `DialogoFormulario`;
+- textos recortados solo en `title`.
+
+Siguen las bajas de sprints anteriores, ninguna sube de severidad.
+
+**Números**: 449 pruebas en 48 archivos (+13 de `e2e/candado.test.ts`) y 11 E2E en 6 archivos. Lint sin errores (las mismas 6 advertencias previas).
 
 ### S12 — dashboard-datos (02/12/2026)
 
