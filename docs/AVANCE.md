@@ -17,7 +17,7 @@
 | S9 Kardex y periodos (WEB) | ✅ terminado | `sprint/09-kardex-periodos` | 15/11/2026 |
 | S10 Libros y reportes (WEB) | ✅ terminado | `sprint/10-libros-reportes` | 15/11/2026 |
 | S11 Contabilidad y control (WEB) | ✅ terminado | `sprint/11-contabilidad-control` | 21/11/2026 |
-| S12 Dashboard y datos (WEB) | ✅ terminado (falta /cerrar-sprint) | `sprint/12-dashboard-datos` | |
+| S12 Dashboard y datos (WEB) | ✅ terminado | `sprint/12-dashboard-datos` | 02/12/2026 |
 | S13 Calidad y entrega (WEB) | pendiente | `sprint/13-calidad-entrega` | |
 
 ## Línea base (kit inicial, 08/10/2026)
@@ -117,9 +117,10 @@ Rama `sprint/12-dashboard-datos`. Tipos regenerados con `pnpm run api:tipos`:
   - Los enlaces a asientos, periodos, saldos iniciales y toma no tienen el problema y pasan tal cual. El del libro 12.1 también traduce `productoId` si viene.
 - **Toma ANULADA:** el título es "Diferencias registradas" (sin el número de paso) y la columna Acción dice "Sin acción (toma anulada)".
 
-**Pendiente**
+**Pendientes**
 - El selector de periodo global en la barra superior, que afecta a todas las pantallas.
 - Pruebas E2E del S13.
+- **Pruebas intermitentes con mucha carga.** En una PC de 24 núcleos ocupada, `pnpm test` con el paralelismo por defecto falló al azar en 2 a 6 pruebas distintas en cada corrida, también de pantallas que no se tocaron. Son esperas `findBy…` de 1 s y un tiempo límite de 15 s. Con `pnpm exec vitest run --maxWorkers=6` pasan las 436. Para el S13: fijar `maxWorkers` en `vitest.config` o subir la espera de `findBy`.
 
 ### Entorno de demostración (D-35, rama `feat/entorno-demo`, 30/11/2026)
 - **Marca de demostración:** «DEMOSTRACIÓN · datos ficticios» en la barra superior y en el login, solo si `GET /salud` trae `demo: true`. Está en `api/salud.ts` y en `componentes/comunes/etiqueta-demo.tsx`.
