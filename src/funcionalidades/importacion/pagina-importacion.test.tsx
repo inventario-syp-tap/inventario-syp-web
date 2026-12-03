@@ -36,6 +36,9 @@ const paridadDemo = (cambios: Partial<Paridad> = {}): Paridad => ({
   alertas: {},
   detalle: [],
   totalDiferencias: 0,
+  // S12: campos nuevos de la respuesta (esta pantalla no los usa; los muestra Paridad con Excel).
+  mensual: [],
+  libro121: { diferenciasConocidas: [], nuevas: 0, resueltas: 0 },
   ...cambios,
 })
 

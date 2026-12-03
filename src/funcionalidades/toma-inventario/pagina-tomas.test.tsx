@@ -45,6 +45,20 @@ describe('tomasReemplazadas', () => {
     expect(mapa.has('toma-0')).toBe(false)
   })
 
+  it('S12: una toma ANULADA no reemplaza a otra (ni se marca como reemplazada)', () => {
+    const anulada = tomaDemo({ id: 'toma-5', estado: 'ANULADA', creadoEn: '2026-04-06T10:00:00.000Z' })
+    const mapa = tomasReemplazadas([anterior, anulada])
+    expect(mapa.size).toBe(0)
+  })
+
+  it('S12: en la lista, la toma ANULADA dice "Anulada" y solo se puede ver', async () => {
+    api.en('GET', '/tomas-inventario', [tomaDemo({ id: 'toma-5', estado: 'ANULADA', anuladaEn: '2026-04-01T15:00:00.000Z' })])
+    abrir()
+    const filaAnulada = await fila(/^Ver la toma del 31\/03\/2026/)
+    expect(within(filaAnulada).getByText('Anulada')).toBeInTheDocument()
+    expect(within(filaAnulada).queryByRole('link', { name: /^Resolver/ })).not.toBeInTheDocument()
+  })
+
   it('no marca una toma CERRADA ni tomas de otra fecha', () => {
     const otraFecha = tomaDemo({ id: 'toma-4', fecha: '2026-04-30', creadoEn: '2026-05-01T10:00:00.000Z' })
     expect(tomasReemplazadas([anterior, otraFecha]).size).toBe(0)

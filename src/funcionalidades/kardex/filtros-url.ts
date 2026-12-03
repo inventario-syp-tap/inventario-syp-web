@@ -1,6 +1,6 @@
 // Filtros del kardex en la URL (?producto=1&anio=2026&mes=3&detallado=1), no en localStorage: se pueden compartir,
 // recargar y volver atrás. Sin `mes` se usa el mes en curso; `mes=todo` es "Todo el año".
-import type { FilaKardex } from '@/api/kardex'
+import type { FilaKardex, Kardex } from '@/api/kardex'
 import { RAIZ_MODULO } from '@/app/paginas'
 import { documentoComprobante } from '@/funcionalidades/comprobantes/esquemas'
 import { hoyIso } from '@/lib/formato'
@@ -48,6 +48,15 @@ export function escribirFiltrosKardex(filtros: FiltrosKardexUrl): URLSearchParam
 export function enlaceKardex(productoId: number, anio: number, mes: number | null, movimientoId?: string | null): string {
   const busqueda = escribirFiltrosKardex({ productoId, anio, mes, detallado: false }).toString()
   return `${RAIZ_MODULO}/kardex?${busqueda}${movimientoId ? `#fila-${movimientoId}` : ''}`
+}
+
+/**
+ * Movimiento del comprobante `comprobanteId` en el kardex mostrado (enlaces `#comprobante-<id>` del dashboard). Si el
+ * comprobante tiene varias filas del producto, la que trae alertas; null si no está en el periodo mostrado.
+ */
+export function filaDeComprobante(kardex: Pick<Kardex, 'meses'> | undefined, comprobanteId: string): string | null {
+  const filas = (kardex?.meses ?? []).flatMap((m) => m.filas).filter((f) => f.comprobanteId === comprobanteId)
+  return (filas.find((f) => f.alertas.length > 0) ?? filas[0])?.movimientoId ?? null
 }
 
 /** Documento de una fila del kardex como en Comprobantes: F001-0000123 o 00-IT-2026. */

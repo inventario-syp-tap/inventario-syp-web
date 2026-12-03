@@ -123,6 +123,23 @@ async function fetchConTiempo(url: string, init: RequestInit, tiempoMs: number, 
   }
 }
 
+/**
+ * 503 que responde la propia API con un código de negocio (no el servidor dormido ni el proxy): la petición sí
+ * llegó y repetirla no ayuda. RESPALDO_FALLIDO (pg_dump falló): cada reintento volvería a lanzar el respaldo y
+ * gastaría el límite de 3 por minuto.
+ */
+const CODIGOS_503_DEFINITIVOS = new Set(['RESPALDO_FALLIDO'])
+
+async function esFalloDefinitivo(respuesta: Response): Promise<boolean> {
+  try {
+    const cuerpo: unknown = await respuesta.clone().json()
+    return typeof cuerpo === 'object' && cuerpo !== null && 'codigo' in cuerpo
+      && typeof cuerpo.codigo === 'string' && CODIGOS_503_DEFINITIVOS.has(cuerpo.codigo)
+  } catch {
+    return false
+  }
+}
+
 async function enviar(ruta: string, opciones: OpcionesSolicitud, token: string | null): Promise<Response> {
   const metodo = opciones.metodo ?? 'GET'
   const idempotente = opciones.idempotente ?? (metodo === 'GET')
@@ -149,6 +166,7 @@ async function enviar(ruta: string, opciones: OpcionesSolicitud, token: string |
       try {
         respuesta = await fetchConTiempo(BASE_API + ruta, init, opciones.tiempoMs ?? TIEMPO_POR_INTENTO_MS, opciones.senal)
         if (respuesta.status === 502 && opciones.proxyPuedeCortar) fallo = 'quiza-llego'
+        else if (respuesta.status === 503 && (await esFalloDefinitivo(respuesta))) return respuesta
         else if (respuesta.status === 502 || respuesta.status === 503) fallo = 'no-llego'
         else if (respuesta.status === 504) fallo = 'quiza-llego'
         else return respuesta

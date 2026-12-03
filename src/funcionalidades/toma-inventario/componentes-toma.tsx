@@ -2,7 +2,7 @@
 // (siempre con ícono y texto, nunca solo color).
 import type { Ref } from 'react'
 import {
-  ArrowDownIcon, ArrowUpIcon, CheckIcon, CircleCheckIcon, CircleDashedIcon, EqualIcon, LockIcon, RefreshCwIcon,
+  ArrowDownIcon, ArrowUpIcon, BanIcon, CheckIcon, CircleCheckIcon, CircleDashedIcon, EqualIcon, LockIcon, RefreshCwIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
 import { PASOS } from './utilidades'
@@ -45,8 +45,16 @@ export function TituloPaso({ numero, children, refTitulo }: { numero: number; ch
   )
 }
 
-/** Estado de una toma con ícono y texto: Borrador · Lista para cerrar · Cerrada · Reemplazada. */
+/** Estado de una toma con ícono y texto: Borrador · Lista para cerrar · Cerrada · Anulada · Reemplazada. */
 export function EstadoToma({ toma, reemplazadaPor }: { toma: Pick<Toma, 'estado' | 'resuelta'>; reemplazadaPor?: Pick<Toma, 'creadoEn'> }) {
+  if (toma.estado === 'ANULADA') {
+    return (
+      <span className="inline-flex items-center gap-1 text-muted-foreground">
+        <BanIcon aria-hidden="true" className="size-3.5 shrink-0" />
+        Anulada
+      </span>
+    )
+  }
   if (toma.estado === 'CERRADA') {
     return (
       <span className="inline-flex items-center gap-1">

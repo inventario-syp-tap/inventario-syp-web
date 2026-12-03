@@ -47,7 +47,7 @@ describe('BotonDescarga', () => {
     // Un segundo clic mientras genera no pide otro archivo.
     await userEvent.click(generando)
     expect(solicitarArchivo).toHaveBeenCalledTimes(1)
-    expect(solicitarArchivo).toHaveBeenCalledWith('/libros/12-1?anio=2026&mes=1&formato=pdf')
+    expect(solicitarArchivo).toHaveBeenCalledWith('/libros/12-1?anio=2026&mes=1&formato=pdf', {})
     terminar({ blob: new Blob(['%PDF']), contentDisposition: 'attachment; filename="libro-12-1-2026-01.pdf"', tipo: 'application/pdf' })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Descarga lista: libro-12-1-2026-01.pdf'))
     expect(screen.getByRole('button', { name: 'Descargar PDF' })).not.toHaveAttribute('aria-busy')

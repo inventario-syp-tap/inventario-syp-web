@@ -132,6 +132,10 @@ const MENSAJES: Record<string, Plantilla> = {
   TOMA_CON_DIFERENCIAS_PENDIENTES: 'Todavía hay productos con diferencia sin una acción. Resuélvelos antes de cerrar la toma.',
   TOMA_YA_CERRADA: 'Esta toma ya está cerrada: no se puede modificar.',
   TOMA_YA_RESUELTA: 'Las diferencias de esta toma ya se resolvieron.',
+  TOMA_ANULADA: 'Esta toma está anulada: ya no se puede modificar.',
+  RESPALDO_NO_DISPONIBLE:
+    'El respaldo completo no está disponible en este servidor: necesita la conexión directa a la base de datos. Mientras tanto, usa «Exportar datos a Excel».',
+  RESPALDO_FALLIDO: 'No se pudo generar el respaldo en el servidor. Intenta de nuevo en unos minutos; si continúa, avisa al soporte técnico.',
   ACCION_NO_CORRESPONDE: 'La acción no corresponde a la diferencia: la merma solo se usa con faltantes.',
   OBSERVACION_REQUERIDA: 'Indica una observación para los productos que quedan sin acción.',
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.',

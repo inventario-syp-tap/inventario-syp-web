@@ -26,6 +26,12 @@ describe('mensajes de error (docs/UI-UX.md §6)', () => {
     expect(mensajeDeError(new ErrorApi(422, 'OBSERVACION_REQUERIDA', 'x'))).toMatch(/observación/)
   })
 
+  it('S12: toma anulada y respaldo', () => {
+    expect(mensajeDeError(new ErrorApi(409, 'TOMA_ANULADA', 'x'))).toBe('Esta toma está anulada: ya no se puede modificar.')
+    expect(mensajeDeError(new ErrorApi(409, 'RESPALDO_NO_DISPONIBLE', 'x'))).toMatch(/^El respaldo completo no está disponible en este servidor/)
+    expect(mensajeDeError(new ErrorApi(503, 'RESPALDO_FALLIDO', 'x'))).toMatch(/^No se pudo generar el respaldo/)
+  })
+
   it('D-35: cuenta de demostración compartida (403 al cambiar o restablecer su contraseña)', () => {
     expect(mensajeDeError(new ErrorApi(403, 'CUENTA_DEMO_COMPARTIDA', 'x'))).toBe(
       'Esta es una cuenta de demostración compartida: su contraseña no se puede cambiar.',

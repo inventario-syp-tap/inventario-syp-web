@@ -135,11 +135,12 @@ Roles: **A** ADMIN · **C** CONTADOR · **S** ASISTENTE · **Q** CONSULTA · "to
 | GET / PUT | `/control-tonelaje?anio&formato` · `/control-tonelaje/:anio/:mes` | todos / A, C | Control de tonelaje |
 | GET / POST | `/tomas-inventario?anio` · `/tomas-inventario` · `GET /tomas-inventario/:id` | todos / A, C | Toma de inventario |
 | POST | `/tomas-inventario/:id/resolver` · `/tomas-inventario/:id/cerrar` | A, C | Toma de inventario |
-| GET | `/dashboard?anio` | todos | Dashboard |
+| POST | `/tomas-inventario/:id/recalcular` · `/tomas-inventario/:id/anular` (`{motivo}`) (S12) | A, C | Toma de inventario (detalle) |
+| GET | `/dashboard?anio&mes` (S12) | todos | Dashboard (Inicio) |
 | POST | `/importacion/historico` | A | Importación y paridad |
-| GET | `/importacion/paridad` (sin filtros) | A, C | Importación y paridad, Paridad con Excel |
-| GET | `/respaldo/descargar` · `/respaldo/exportar-datos` | A | Respaldo |
-| GET | `/auditoria` · `/auditoria/accesos` | A | Auditoría |
+| GET | `/importacion/paridad` (sin filtros) | A | Importación y paridad, Paridad con Excel |
+| GET | `/respaldo/descargar` · `/respaldo/exportar-datos` (S12) | A | Respaldo |
+| GET | `/auditoria` · `/auditoria/accesos` (S12) | A | Auditoría |
 
 En `/usuarios` los roles van **sin prefijo** (`"CONTADOR"`); en el token y en `/auth/*`, **con prefijo** (`"inventario:CONTADOR"`). Un ADMIN no puede quitarse su rol ni desactivarse, y la API nunca deja el sistema sin ADMIN. Cada usuario trae `passwordTemporalExpira` (ISO, 72 h; `null` = no vence): pasada esa hora el login responde 401 y hay que restablecerla (tipo `Usuario` en `src/api/usuarios.ts`). Límites: login y cambiar-password 5/min, refresh 30/min.
 
@@ -329,7 +330,38 @@ Además, toda escritura (`invalidarTrasEscritura`) invalida ahora asientos, cont
 | 409 `PERIODO_CERRADO` (resolver) | mensaje con el mes |
 | 409 `CONFLICTO_CONCURRENTE` · `ORDEN_EN_CONFLICTO` | `AvisoConflicto` (recarga, no reenvía) |
 
-**Pendiente para la API (S12)**: un endpoint para anular o recalcular una toma en BORRADOR, para que no queden tomas sueltas al «Volver a calcular».
+~~**Pendiente para la API (S12)**: un endpoint para anular o recalcular una toma en BORRADOR.~~ Resuelto en el S12 (D-36): ver §6.7.
+
+### 6.7 Dashboard, paridad, auditoría, respaldo y tomas (S12)
+
+Módulos `src/api/dashboard.ts`, `auditoria.ts`, `respaldo.ts` y `tomas-inventario.ts` (recalcular y anular); pantallas en `src/funcionalidades/dashboard/`, `paridad/`, `auditoria/` y `respaldo/`. Tipos regenerados con `pnpm run api:tipos` (71 rutas). La web no calcula nada: muestra lo que entrega la API.
+
+| Llamada | Cuerpo / respuesta | Pantalla |
+|---|---|---|
+| `GET /dashboard?anio&mes` | `DashboardDto`: `estadoMes`, `stock[]` por producto al cierre del mes (`cantidad`, `costoTotal`, `costoUnitario` y `compras`/`ventas` del mes como `{cantidad, costo}`), `stockTotal`, `comprasMes`, `ventasMes`, `alertas[]` (`tipo`, `mensaje`, `enlace` relativo al módulo), `totales` por tipo y `tomaInventario` (`registrada`, `ultima`, `recordarDesdeMes`). 429 a más de 20/min | Inicio (`?anio&mes`; por defecto el mes en curso de Lima, o diciembre si el año ya pasó). La web antepone `/inventario` al `enlace` y solo acepta rutas internas (`/…`, nunca `//…` ni `https://…`). En `/kardex` y `/libros/*` traduce `productoId` → `producto` (formato de la URL de la web); en el kardex completa producto, año y mes con los campos de la alerta si faltan y agrega `#comprobante-<comprobanteId>` para resaltar la fila |
+| `GET /reportes/toneladas?anio` | el reporte del S10 (`enToneladas.meses`) | Inicio: gráfico de compras y ventas por mes (diferido) |
+| `GET /importacion/paridad` | `ParidadDto` + S12: `mensual[]` (`anio`, `mes`, `productoCodigo`, `valores[]` con `campo`, `excel`, `sistema`, `diferencia` y `coincide`) y `libro121` (`diferenciasConocidas[]` con `motivo`, `decision` y `vigente`; `nuevas`, `resueltas`). Sin filtros: la web filtra por año y producto | Paridad con Excel (solo A). Comparte la consulta (y la caché) con Importación, que **no cambia** |
+| `GET /auditoria?pagina&tamano&desde&hasta&usuarioId&entidad&entidadId&accion` | `{datos[], total, pagina, tamano}`; cada registro: `creadoEn`, `usuario`, `accion`, `entidad`, `entidadId`, `antes`, `despues` (sin contraseñas ni tokens), `motivo`, `ip`, `userAgent`, `requestId`. `desde`/`hasta` = días de Lima, incluidos | Auditoría → Cambios (la web tipa `antes`/`despues` como `Record<string, unknown>`: el generador los deja como `Record<string, never>`) |
+| `GET /auditoria/accesos?pagina&tamano&desde&hasta&usuarioId&tipo&email` | `{datos[], total, pagina, tamano}`; `tipo`: `LOGIN_OK`, `LOGIN_FALLIDO`, `BLOQUEO`, `LOGOUT`, `REFRESH_REUTILIZADO`, `CAMBIO_PASSWORD`, `CAMBIO_PASSWORD_FALLIDO`, `PASSWORD_TEMPORAL_VENCIDA` | Auditoría → Accesos |
+| `GET /respaldo/descargar` | `.dump` (pg_dump, formato custom; Content-Disposition `inventario-syp_AAAA-MM-DD_HHmm.dump`). Auditado (RESPALDAR) | Respaldo «Descargar respaldo» |
+| `GET /respaldo/exportar-datos` | `.xlsx` con una hoja por tabla, valores exactos como texto. Auditado (EXPORTAR) | Respaldo «Exportar datos a Excel» |
+| `POST /tomas-inventario/:id/recalcular` | sin cuerpo → `{toma, lineas[] (cantidadSistemaAnterior, cantidadSistema, diferencia, cambio), lineasCambiadas}`. Lo contado no cambia; si nada cambió no escribe | Detalle de la toma: «Recalcular» y «Volver a calcular» (ante `TOMA_DESACTUALIZADA`) |
+| `POST /tomas-inventario/:id/anular` | `{motivo}` → la toma `ANULADA` con `anuladaEn`, `anuladaPor` y `motivoAnulacion`. No toca el kardex | Detalle de la toma: «Anular» (motivo obligatorio) |
+
+- **Recalcular y Anular** solo se ofrecen (A, C) en una toma en `BORRADOR` sin decisiones ni comprobantes (`tomaModificable`). Desde el S12 «Volver a calcular» recalcula la **misma** toma: ya no crea otra. Las tomas que el S11 dejó "Reemplazadas" se siguen marcando; una ANULADA no cuenta como reemplazo.
+- **Respaldo y 503**: el cliente reintenta los 502/503 como "servidor dormido", pero un 503 con `codigo: RESPALDO_FALLIDO` lo respondió la propia API (pg_dump falló): **no se repite** (cada intento volvería a lanzar el respaldo y gastaría el límite de 3/min). Lista `CODIGOS_503_DEFINITIVOS` en `api/cliente.ts`.
+
+**Dónde se muestra cada error:**
+
+| Error | En la pantalla |
+|---|---|
+| 409 `NO_DISPONIBLE_EN_DEMO` (paridad) | aviso "No disponible en la base de demostración" en lugar de las tablas. Si `/salud` trae `demo: true`, el aviso sale desde el inicio y no se ofrece «Verificar paridad» |
+| 409 `RESPALDO_NO_DISPONIBLE` | en la tarjeta: "El respaldo completo no está disponible en este servidor: necesita la conexión directa a la base de datos. Mientras tanto, usa «Exportar datos a Excel»." con Reintentar |
+| 503 `RESPALDO_FALLIDO` | en la tarjeta: "No se pudo generar el respaldo en el servidor…" con Reintentar |
+| 429 (respaldo) | "Llegaste al límite de 3 descargas de respaldo por minuto. Espera un minuto y vuelve a intentarlo." |
+| 400 `VALIDACION` (auditoría, `desde > hasta`) | zod lo avisa junto a «Hasta» antes de consultar; si igual llega de la API, mensaje con Reintentar |
+| 409 `TOMA_ANULADA` · `TOMA_YA_RESUELTA` · `TOMA_YA_CERRADA` · `PERIODO_CERRADO` (recalcular, anular) | mensaje bajo el encabezado del detalle; los tres primeros recargan la toma |
+| 429 (dashboard) | `EstadoError` con Reintentar |
 
 
 ## 7. Ejemplos (datos de demostración)

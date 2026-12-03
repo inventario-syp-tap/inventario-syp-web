@@ -212,6 +212,24 @@ describe('cliente de la API: servidor dormido', () => {
     expect(simulado).toHaveBeenCalledTimes(1)
   })
 
+  it('un 503 RESPALDO_FALLIDO de la propia API no se repite (cada intento relanzaría el respaldo)', async () => {
+    const p = await abrirPestana()
+    p.sesion.establecerSesion('token-demo', usuarioDemo(['inventario:ADMIN']))
+    const simulado = usarFetch(() => respuestaJson({ codigo: 'RESPALDO_FALLIDO', mensaje: 'pg_dump falló' }, 503))
+    await expect(p.cliente.solicitarArchivo('/respaldo/descargar')).rejects.toMatchObject({ status: 503, codigo: 'RESPALDO_FALLIDO' })
+    expect(simulado).toHaveBeenCalledTimes(1)
+    expect(p.estado.estaDespertando()).toBe(false)
+  })
+
+  it('la descarga del respaldo (GET caro) ante 504 NO se repite sola: avisa SIN_RESPUESTA', async () => {
+    const p = await abrirPestana()
+    p.sesion.establecerSesion('token-demo', usuarioDemo(['inventario:ADMIN']))
+    const { OPCIONES_RESPALDO } = await import('./respaldo')
+    const simulado = usarFetch(() => respuestaJson({}, 504))
+    await expect(p.cliente.solicitarArchivo('/respaldo/descargar', OPCIONES_RESPALDO)).rejects.toMatchObject({ codigo: 'SIN_RESPUESTA' })
+    expect(simulado).toHaveBeenCalledTimes(1)
+  })
+
   it('una escritura con 503 sí se repite (la API no la recibió)', async () => {
     vi.useFakeTimers()
     const p = await abrirPestana()

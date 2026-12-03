@@ -6,17 +6,16 @@ import { LayoutApp, type DatosRuta } from './layout/layout-app'
 import { PaginaNoEncontrada } from './pagina-no-encontrada'
 import { INICIO, PAGINAS_DEL_MODULO, RAIZ_MODULO } from './paginas'
 import {
-  CargandoPantalla, PaginaAjuste, PaginaAsientos, PaginaCierreAnual, PaginaCompra, PaginaComprobantes, PaginaConfiguracion,
-  PaginaControlTonelaje, PaginaDetalleComprobante, PaginaDetalleToma, PaginaEstablecimientos, PaginaExcelContadora, PaginaKardex,
-  PaginaLibro121, PaginaLibro131, PaginaMerma, PaginaNuevaToma, PaginaPeriodos, PaginaProductos, PaginaReglas, PaginaReporte,
-  PaginaSaldosIniciales, PaginaTerceros, PaginaTomas, PaginaUsuarios, PaginaVenta,
+  CargandoPantalla, PaginaAjuste, PaginaAsientos, PaginaAuditoria, PaginaCierreAnual, PaginaCompra, PaginaComprobantes, PaginaConfiguracion,
+  PaginaControlTonelaje, PaginaDetalleComprobante, PaginaDetalleToma, PaginaEstablecimientos, PaginaExcelContadora, PaginaInicio, PaginaKardex,
+  PaginaLibro121, PaginaLibro131, PaginaMerma, PaginaNuevaToma, PaginaParidad, PaginaPeriodos, PaginaProductos, PaginaReglas,
+  PaginaReporte, PaginaRespaldo, PaginaSaldosIniciales, PaginaTerceros, PaginaTomas, PaginaUsuarios, PaginaVenta,
 } from './pantallas-diferidas'
 import { RaizApp } from './raiz-app'
 import { RutaProtegida } from './ruta-protegida'
 import { EnConstruccion } from '@/componentes/comunes/en-construccion'
 import { PaginaCambiarPassword } from '@/funcionalidades/auth/pagina-cambiar-password'
 import { PaginaLogin } from '@/funcionalidades/auth/pagina-login'
-import { PaginaInicio } from '@/funcionalidades/dashboard/pagina-inicio'
 import { PaginaImportacion } from '@/funcionalidades/importacion/pagina-importacion'
 
 const relativa = (ruta: string) => ruta.slice(RAIZ_MODULO.length + 1)
@@ -55,6 +54,9 @@ const PANTALLAS: Record<string, ReactNode> = {
   [`${RAIZ_MODULO}/toma-inventario`]: diferida(<PaginaTomas />),
   [`${RAIZ_MODULO}/toma-inventario/nueva`]: diferida(<PaginaNuevaToma />),
   [`${RAIZ_MODULO}/toma-inventario/:id`]: diferida(<PaginaDetalleToma />),
+  [`${RAIZ_MODULO}/paridad`]: diferida(<PaginaParidad />),
+  [`${RAIZ_MODULO}/auditoria`]: diferida(<PaginaAuditoria />),
+  [`${RAIZ_MODULO}/respaldo`]: diferida(<PaginaRespaldo />),
 }
 
 export const rutas: RouteObject[] = [
@@ -82,7 +84,7 @@ export const rutas: RouteObject[] = [
           {
             index: true,
             handle: { titulo: INICIO.titulo } satisfies DatosRuta,
-            element: <RutaProtegida roles={INICIO.roles}><PaginaInicio /></RutaProtegida>,
+            element: <RutaProtegida roles={INICIO.roles}>{diferida(<PaginaInicio />)}</RutaProtegida>,
           },
           ...PAGINAS_DEL_MODULO.map((pagina) => ({
             path: relativa(pagina.ruta),

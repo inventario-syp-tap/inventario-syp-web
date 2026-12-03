@@ -45,17 +45,20 @@ describe('menú lateral según el rol', () => {
     expect(menu.queryByRole('link', { name: 'Ajuste' })).not.toBeInTheDocument()
   })
 
-  it('CONTADOR ve Configuración y Paridad, pero no Usuarios ni Respaldo', () => {
+  it('CONTADOR ve Configuración, pero no Usuarios, Paridad, Auditoría ni Respaldo (S12: Paridad solo ADMIN)', () => {
     const menu = renderizar(['inventario:CONTADOR'])
     expect(menu.getByRole('link', { name: 'Configuración' })).toBeInTheDocument()
-    expect(menu.getByRole('link', { name: 'Paridad con Excel' })).toBeInTheDocument()
+    expect(menu.queryByRole('link', { name: 'Paridad con Excel' })).not.toBeInTheDocument()
     expect(menu.queryByRole('link', { name: 'Usuarios' })).not.toBeInTheDocument()
+    expect(menu.queryByRole('link', { name: 'Auditoría' })).not.toBeInTheDocument()
     expect(menu.queryByRole('link', { name: 'Respaldo' })).not.toBeInTheDocument()
   })
 
-  it.each(['CONTADOR', 'ASISTENTE', 'CONSULTA'])('%s no ve Importación', (rol) => {
+  it.each(['CONTADOR', 'ASISTENTE', 'CONSULTA'])('%s no ve Importación, Paridad, Auditoría ni Respaldo', (rol) => {
     const menu = renderizar([`inventario:${rol}`])
-    expect(menu.queryByRole('link', { name: 'Importación' })).not.toBeInTheDocument()
+    for (const nombre of ['Importación', 'Paridad con Excel', 'Auditoría', 'Respaldo']) {
+      expect(menu.queryByRole('link', { name: nombre })).not.toBeInTheDocument()
+    }
   })
 
   it('ADMIN ve todo y la página actual queda marcada', () => {
@@ -63,6 +66,8 @@ describe('menú lateral según el rol', () => {
     expect(menu.getByRole('link', { name: 'Usuarios' })).toBeInTheDocument()
     expect(menu.getByRole('link', { name: 'Importación' })).toHaveAttribute('href', '/inventario/configuracion/importacion')
     expect(menu.getByRole('link', { name: 'Auditoría' })).toBeInTheDocument()
+    expect(menu.getByRole('link', { name: 'Paridad con Excel' })).toHaveAttribute('href', '/inventario/paridad')
+    expect(menu.getByRole('link', { name: 'Respaldo' })).toHaveAttribute('href', '/inventario/respaldo')
     expect(menu.getByRole('link', { name: 'Kardex' })).toHaveAttribute('aria-current', 'page')
   })
 })

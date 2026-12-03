@@ -7,7 +7,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { FileSpreadsheetIcon, FileTextIcon, RefreshCwIcon } from 'lucide-react'
-import { documentoFila, escribirFiltrosKardex, leerFiltrosKardex, type FiltrosKardexUrl } from './filtros-url'
+import { documentoFila, escribirFiltrosKardex, filaDeComprobante, leerFiltrosKardex, type FiltrosKardexUrl } from './filtros-url'
 import { ResumenAlertas } from './resumen-alertas'
 import { TablaKardex, type Direccion } from './tabla-kardex'
 import { invalidarTrasEscritura } from '@/api/claves'
@@ -66,8 +66,14 @@ export function PaginaKardex() {
   const panel = useDialogo<FilaKardex>()
   const comprobante = useComprobante(panel.abierto ? panel.datos?.comprobanteId : undefined)
 
-  // Enlace de una alerta (#fila-<id>): desplaza hasta la fila, la resalta y le da el foco.
-  const filaResaltada = hash.startsWith('#fila-') ? hash.slice('#fila-'.length) : null
+  // Enlace de una alerta (#fila-<id>): desplaza hasta la fila, la resalta y le da el foco. Las alertas del dashboard
+  // traen el comprobante, no el movimiento (#comprobante-<id>): se resalta su fila en este producto, la que tiene la
+  // alerta si hay varias.
+  const filaResaltada = hash.startsWith('#fila-')
+    ? hash.slice('#fila-'.length)
+    : hash.startsWith('#comprobante-')
+      ? filaDeComprobante(kardex.data, decodeURIComponent(hash.slice('#comprobante-'.length)))
+      : null
   const datosListos = !!kardex.data
   useEffect(() => {
     if (!filaResaltada || !datosListos) return
