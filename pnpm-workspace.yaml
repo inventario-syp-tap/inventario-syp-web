@@ -11,3 +11,8 @@ allowBuilds:
 
 # Por seguridad pnpm 12 no instala versiones publicadas hace menos de 24 h (minimumReleaseAge = 1440 min).
 # No lo desactives; si necesitas una versión recién publicada, espera un día.
+
+# Parches de seguridad de dependencias transitivas, siempre dentro de la MISMA versión mayor (S13, `pnpm audit`).
+# Al subir el paquete que las trae, comprueba con `pnpm audit` si el override sigue haciendo falta y quítalo si no.
+overrides:
+  cross-spawn: ^7.1.2   # GHSA-ghv9-86vm-4v8m (crítico): shadcn → execa / @dotenvx/dotenvx → cross-spawn 7.0.6
