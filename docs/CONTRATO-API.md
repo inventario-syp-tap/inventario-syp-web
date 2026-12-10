@@ -56,7 +56,7 @@ POST /auth/logout (con el mismo header) → borra la cookie
 
 - Si `usuario.debeCambiarPassword` es `true` (primer ingreso o contraseña restablecida), el usuario solo puede usar `/auth/me`, `/auth/cambiar-password` y `/auth/logout`. El resto responde **403 `CAMBIO_PASSWORD_REQUERIDO`**.
 - Es 403 y **no** 401 a propósito: el cliente **no intenta refresh ni reintento**; marca la sesión con `debeCambiarPassword: true` y navega a **`/cambiar-password`**. `RutaProtegida` no deja entrar a ninguna página del módulo hasta cambiarla.
-- `POST /auth/cambiar-password {actual, nueva}` (nueva: 12 a 200 caracteres) responde **200 con una sesión nueva** (`{accessToken, usuario}`) y revoca las anteriores.
+- `POST /auth/cambiar-password {actual, nueva}` (nueva: 12 a 200 caracteres) responde **200 con una sesión nueva** (`{accessToken, usuario}`) y revoca las anteriores. Errores documentados (contrato del S13 de la API): 400 `VALIDACION`, 403 (`CUENTA_DEMO_COMPARTIDA`) y 422 `PASSWORD_ACTUAL_INCORRECTA` · `PASSWORD_REPETIDA` · **`PASSWORD_CONTIENE_CORREO`** ("La contraseña no puede contener tu correo.", en `lib/errores.ts`). La pantalla muestra el mensaje en su alerta y no sale de ella. Restablecer (`/usuarios/{id}/restablecer-password`) no recibe contraseña (la temporal la genera la API), así que ahí no aplica.
 - Las cuentas de la API demo (`*.demo@syp.invalid`) son compartidas: cambiar o restablecer su contraseña responde **403 `CUENTA_DEMO_COMPARTIDA`** (no cierra la sesión; se muestra el mensaje de `lib/errores.ts`).
 
 ### 3.2 Un solo refresh a la vez, también entre pestañas (pendiente del S4 de la API)
@@ -291,7 +291,7 @@ Módulos `src/api/libros.ts`, `src/api/reportes.ts` y `src/api/descargas.ts`; pa
 | 429 (cualquier código) | Llegaste al límite de descargas por minuto. Espera un momento y vuelve a intentarlo. |
 | otro | el de UI-UX §6 según el `codigo` |
 
-**Pendiente en el OpenAPI** (anotado para la API del Sprint 11 en `docs/AVANCE.md`): el 429 de las descargas de `/libros` y `/reportes`, el rol de `GET /libros/12-1/prueba-margenes` y el 409 `PERIODO_NO_CERRADO` de la descarga del 12.1 si la API lo devuelve. El OpenAPI del S11 ya documenta el 429 de `/reportes` y `/asientos`.
+**Contrato del S13 de la API**: todos los errores, también los de las descargas (429 incluido), se documentan como `application/json` con `{codigo, mensaje, detalle}`; el 429 de `/libros`, `/reportes`, `/asientos` y `/respaldo` y el rol de `GET /libros/12-1/prueba-margenes` (solo A y C; ASISTENTE y CONSULTA → 403 `SIN_PERMISO`) ya están en el OpenAPI. `solicitarArchivo` lee el cuerpo JSON del error sin mirar el `Content-Type` y, si no hay cuerpo, deduce el código por el estado (429 → `DEMASIADAS_SOLICITUDES`); `cliente.test.ts` lo prueba con 429 y 500 en JSON.
 
 ### 6.6 Asientos, control de tonelaje y toma de inventario (S11)
 
@@ -344,7 +344,7 @@ Módulos `src/api/dashboard.ts`, `auditoria.ts`, `respaldo.ts` y `tomas-inventar
 | `GET /auditoria?pagina&tamano&desde&hasta&usuarioId&entidad&entidadId&accion` | `{datos[], total, pagina, tamano}`; cada registro: `creadoEn`, `usuario`, `accion`, `entidad`, `entidadId`, `antes`, `despues` (sin contraseñas ni tokens), `motivo`, `ip`, `userAgent`, `requestId`. `desde`/`hasta` = días de Lima, incluidos | Auditoría → Cambios (la web tipa `antes`/`despues` como `Record<string, unknown>`: el generador los deja como `Record<string, never>`) |
 | `GET /auditoria/accesos?pagina&tamano&desde&hasta&usuarioId&tipo&email` | `{datos[], total, pagina, tamano}`; `tipo`: `LOGIN_OK`, `LOGIN_FALLIDO`, `BLOQUEO`, `LOGOUT`, `REFRESH_REUTILIZADO`, `CAMBIO_PASSWORD`, `CAMBIO_PASSWORD_FALLIDO`, `PASSWORD_TEMPORAL_VENCIDA` | Auditoría → Accesos |
 | `GET /respaldo/descargar` | `.dump` (pg_dump, formato custom; Content-Disposition `inventario-syp_AAAA-MM-DD_HHmm.dump`). Auditado (RESPALDAR) | Respaldo «Descargar respaldo» |
-| `GET /respaldo/exportar-datos` | `.xlsx` con una hoja por tabla, valores exactos como texto. Auditado (EXPORTAR) | Respaldo «Exportar datos a Excel» |
+| `GET /respaldo/exportar-datos` | `.xlsx` con una hoja por tabla, valores exactos como texto. Auditado (EXPORTAR). Se lee por lotes, sin transacción (no es una foto de un instante: para eso, «Descargar respaldo»). Si falla antes del primer byte → **500 JSON** `ERROR_INTERNO` (mensaje de §6 con el `requestId`); si falla a mitad, la descarga se corta | Respaldo «Exportar datos a Excel» |
 | `POST /tomas-inventario/:id/recalcular` | sin cuerpo → `{toma, lineas[] (cantidadSistemaAnterior, cantidadSistema, diferencia, cambio), lineasCambiadas}`. Lo contado no cambia; si nada cambió no escribe | Detalle de la toma: «Recalcular» y «Volver a calcular» (ante `TOMA_DESACTUALIZADA`) |
 | `POST /tomas-inventario/:id/anular` | `{motivo}` → la toma `ANULADA` con `anuladaEn`, `anuladaPor` y `motivoAnulacion`. No toca el kardex | Detalle de la toma: «Anular» (motivo obligatorio) |
 

@@ -327,7 +327,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PDF de una página con el área imprimible y la zona del sello para ajustar los márgenes (PC-06) */
+        /**
+         * PDF de una página con el área imprimible y la zona del sello para ajustar los márgenes (PC-06)
+         * @description Solo ADMIN y CONTADOR (quienes configuran la impresión del libro); ASISTENTE y CONSULTA → 403 SIN_PERMISO.
+         */
         get: operations["LibrosController_pruebaMargenes"];
         put?: never;
         post?: never;
@@ -1256,7 +1259,7 @@ export interface paths {
         };
         /**
          * Excel con una hoja por tabla principal (valores exactos como texto)
-         * @description Maestros, terceros, comprobantes, movimientos, saldos, periodos, cierres, impresiones, asientos exportados, control de tonelaje, tomas, importaciones, usuarios y roles. Sin hashes de contraseña, sesiones ni tokens; las bitácoras están en Auditoría. Auditado (EXPORTAR).
+         * @description Maestros, terceros, comprobantes, movimientos, saldos, periodos, cierres, impresiones, asientos exportados, control de tonelaje, tomas, importaciones, usuarios y roles. Sin hashes de contraseña, sesiones ni tokens; las bitácoras están en Auditoría. Auditado (EXPORTAR). Se lee por lotes y sin transacción: no es una foto de un instante (para eso, Descargar respaldo). Si falla antes del primer byte → 500 JSON; si falla a mitad, se corta la descarga.
          */
         get: operations["RespaldoController_exportarDatos"];
         put?: never;
@@ -1304,6 +1307,72 @@ export interface components {
              */
             accessToken: string;
             usuario: components["schemas"]["UsuarioSesionDto"];
+        };
+        ErrorNegocioDto: {
+            /** @example PERIODO_CERRADO */
+            codigo: string;
+            /** @example El periodo 2026-01 está cerrado: … */
+            mensaje: string;
+            /**
+             * @description Datos del error según el código (ver docs/02 §17)
+             * @example {
+             *       "periodos": [
+             *         "2026-01"
+             *       ]
+             *     }
+             */
+            detalle: Record<string, never> | null;
+        };
+        MovimientoNegativoDto: {
+            /** @example 0b6f2c1e-9a8d-4c7b-b6a5-1234567890ab */
+            movimientoId: string;
+            /** @example 1 */
+            productoId: number;
+            /** @example 2026-01-20 */
+            fecha: string;
+            /** @example -2.5000 */
+            saldoResultante: string;
+        };
+        StockNegativoDetalleDto: {
+            /** @example 1 */
+            productoId: number;
+            /** @example 1 */
+            establecimientoId: number;
+            /** @example 2026 */
+            anio: number;
+            /**
+             * @description Fecha del primer movimiento que queda negativo
+             * @example 2026-01-20
+             */
+            fecha: string;
+            /** @example -2.5000 */
+            saldoResultante: string;
+            /**
+             * @description Saldo justo antes de ese movimiento
+             * @example 7.5000
+             */
+            disponibleAntes: string;
+            movimientos: components["schemas"]["MovimientoNegativoDto"][];
+        };
+        ErrorStockNegativoDto: {
+            /**
+             * @example STOCK_NEGATIVO_REQUIERE_CONFIRMACION
+             * @enum {string}
+             */
+            codigo: "STOCK_NEGATIVO_REQUIERE_CONFIRMACION" | "STOCK_INSUFICIENTE";
+            /** @example La operación deja saldo negativo. Confírmala para registrarla con la alerta STOCK_NEGATIVO. */
+            mensaje: string;
+            detalle: components["schemas"]["StockNegativoDetalleDto"];
+        };
+        DetallePeriodosDto: {
+            /**
+             * @example [
+             *       "2026-01"
+             *     ]
+             */
+            periodos: string[];
+            /** @example 1 */
+            productoId?: number;
         };
         CambiarPasswordDto: {
             /** @example clave-temporal-de-ejemplo */
@@ -1507,72 +1576,6 @@ export interface components {
             tiposOperacion: components["schemas"]["TipoOperacionDto"][];
             /** @description Tabla 14 */
             metodosValuacion: components["schemas"]["ItemCatalogoDto"][];
-        };
-        ErrorNegocioDto: {
-            /** @example PERIODO_CERRADO */
-            codigo: string;
-            /** @example El periodo 2026-01 está cerrado: … */
-            mensaje: string;
-            /**
-             * @description Datos del error según el código (ver docs/02 §17)
-             * @example {
-             *       "periodos": [
-             *         "2026-01"
-             *       ]
-             *     }
-             */
-            detalle: Record<string, never> | null;
-        };
-        MovimientoNegativoDto: {
-            /** @example 0b6f2c1e-9a8d-4c7b-b6a5-1234567890ab */
-            movimientoId: string;
-            /** @example 1 */
-            productoId: number;
-            /** @example 2026-01-20 */
-            fecha: string;
-            /** @example -2.5000 */
-            saldoResultante: string;
-        };
-        StockNegativoDetalleDto: {
-            /** @example 1 */
-            productoId: number;
-            /** @example 1 */
-            establecimientoId: number;
-            /** @example 2026 */
-            anio: number;
-            /**
-             * @description Fecha del primer movimiento que queda negativo
-             * @example 2026-01-20
-             */
-            fecha: string;
-            /** @example -2.5000 */
-            saldoResultante: string;
-            /**
-             * @description Saldo justo antes de ese movimiento
-             * @example 7.5000
-             */
-            disponibleAntes: string;
-            movimientos: components["schemas"]["MovimientoNegativoDto"][];
-        };
-        ErrorStockNegativoDto: {
-            /**
-             * @example STOCK_NEGATIVO_REQUIERE_CONFIRMACION
-             * @enum {string}
-             */
-            codigo: "STOCK_NEGATIVO_REQUIERE_CONFIRMACION" | "STOCK_INSUFICIENTE";
-            /** @example La operación deja saldo negativo. Confírmala para registrarla con la alerta STOCK_NEGATIVO. */
-            mensaje: string;
-            detalle: components["schemas"]["StockNegativoDetalleDto"];
-        };
-        DetallePeriodosDto: {
-            /**
-             * @example [
-             *       "2026-01"
-             *     ]
-             */
-            periodos: string[];
-            /** @example 1 */
-            productoId?: number;
         };
         ResumenImportacionDto: {
             /** @example 12 */
@@ -3472,10 +3475,6 @@ export interface components {
              */
             estado: "SIN_ASIENTO" | "PENDIENTE" | "EXPORTADO" | "DESACTUALIZADO";
         };
-        LibroImpresoDto: {
-            /** @example 2026-02-10T15:04:05.000Z */
-            impresoEn: string;
-        };
         AsientoExportadoResumenDto: {
             /** @example COSTO_VENTAS */
             tipoAsiento: string;
@@ -3527,11 +3526,6 @@ export interface components {
             libro121: components["schemas"]["EstadoLibroMesDto"];
             /** @description Estado de la exportación a WinConta del asiento del mes (S11) */
             asiento: components["schemas"]["EstadoAsientoMesDto"];
-            /**
-             * @deprecated
-             * @description Obsoleto: usa libro121 (estado y fecha). Se quitará en el Sprint 13
-             */
-            libroImpreso: components["schemas"]["LibroImpresoDto"] | null;
             asientosExportados: components["schemas"]["AsientoExportadoResumenDto"][];
         };
         PeriodosAnioDto: {
@@ -4807,6 +4801,33 @@ export interface operations {
                     "application/json": components["schemas"]["SesionRespuestaDto"];
                 };
             };
+            /** @description VALIDACION (nueva con menos de 12 caracteres) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+            /** @description CUENTA_DEMO_COMPARTIDA (modo demostración, D-35) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+            /** @description PASSWORD_ACTUAL_INCORRECTA, PASSWORD_REPETIDA, PASSWORD_CONTIENE_CORREO */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
         };
     };
     AuthController_jwks: {
@@ -5143,7 +5164,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/pdf": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description producto inexistente */
@@ -5153,7 +5173,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/pdf": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 20 descargas por minuto) */
@@ -5163,7 +5182,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/pdf": components["schemas"]["ErrorNegocioDto"];
                 };
             };
         };
@@ -5184,13 +5202,22 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description SIN_PERMISO (ASISTENTE o CONSULTA) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
             /** @description DEMASIADAS_SOLICITUDES (más de 20 descargas por minuto) */
             429: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
         };
@@ -5292,8 +5319,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/pdf": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description SIN_PERMISO (detallado=true con ASISTENTE o CONSULTA, D-33) */
@@ -5303,8 +5328,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/pdf": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description producto inexistente */
@@ -5314,8 +5337,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/pdf": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 20 descargas por minuto) */
@@ -5325,8 +5346,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/pdf": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
         };
@@ -6545,7 +6564,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description PERIODO_NO_CERRADO, CONFLICTO_CONCURRENTE */
@@ -6554,7 +6573,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description REGLA_CONTABLE_FALTANTE (movimientos sin regla vigente en ese tipo), ASIENTO_VACIO */
@@ -6563,7 +6582,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 20 descargas por minuto) */
@@ -6572,7 +6591,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
         };
@@ -6605,7 +6624,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 20 descargas por minuto) */
@@ -6647,7 +6665,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 20 descargas por minuto) */
@@ -6689,7 +6706,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 20 descargas por minuto) */
@@ -6731,7 +6747,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 20 descargas por minuto) */
@@ -6769,7 +6784,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 10 descargas por minuto) */
@@ -6778,7 +6793,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
         };
@@ -6811,7 +6826,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 20 descargas por minuto) */
@@ -6821,7 +6835,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorNegocioDto"];
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
                 };
             };
         };
@@ -7312,7 +7325,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octet-stream": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description DEMASIADAS_SOLICITUDES (más de 3 por minuto) */
@@ -7321,7 +7334,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octet-stream": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
             /** @description RESPALDO_FALLIDO */
@@ -7330,7 +7343,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octet-stream": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
         };
@@ -7359,7 +7372,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ErrorNegocioDto"];
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
+                };
+            };
+            /** @description ERROR_INTERNO (falla antes de empezar la descarga) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorNegocioDto"];
                 };
             };
         };

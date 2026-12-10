@@ -16,7 +16,7 @@ export function periodoDemo(anio: number, mes: number, estado: EstadoPeriodo = '
       { productoId: 2, productoCodigo: 'INOXIDABLE', movimientos: 1, comprasTn: '0.0000', ventasTn: '5.5000' },
     ],
     libro121: { estado: 'PENDIENTE', impresoEn: null }, asiento: { estado: 'PENDIENTE' },
-    libroImpreso: null, asientosExportados: [],
+    asientosExportados: [],
     ...datos,
   }
 }

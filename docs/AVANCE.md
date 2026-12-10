@@ -29,6 +29,14 @@
 
 <!-- /cerrar-sprint agrega aquí una sección por sprint -->
 
+### Ajuste por el contrato del S13 (rama `fix/contrato-s13`, 10/12/2026)
+
+La API cerró su S13 y cambió el contrato. Rama desde `main` con `src/api/esquema.d.ts` regenerado (`pnpm run api:tipos`).
+- `GET /periodos` ya no trae `libroImpreso`: se quitó de `pruebas/periodos-demo.ts` y del simulacro de `pagina-periodos.test.tsx` (la pantalla ya usaba solo `libro121` desde el S9).
+- 422 `PASSWORD_CONTIENE_CORREO` en `lib/errores.ts`: «La contraseña no puede contener tu correo.». Se ve en Cambiar contraseña (prueba nueva `pagina-cambiar-password.test.tsx`). Restablecer en Usuarios no aplica: la temporal la genera la API.
+- Errores en `application/json` (también el 429 de las descargas) y 500 de `GET /respaldo/exportar-datos`: sin cambio de código (`solicitarArchivo` ya leía el JSON); prueba nueva en `cliente.test.ts` con 429 y 500 en JSON.
+- Docs: `CONTRATO-API.md` (§3.1, §6.5 y Respaldo) y `UI-UX.md` §6. Merge y push los hace el equipo (excepción a `/cerrar-sprint`, como `fix/react-router-8.5.1`).
+
 ### S13 — calidad-entrega (03/12/2026)
 
 Rama `sprint/13-calidad-entrega` desde `main` (con `fix/react-router-8.5.1`).
