@@ -397,6 +397,7 @@ Dos tarjetas: **Descargar respaldo completo** (`.dump`, para restaurar con `pg_r
 | `OBSERVACION_REQUERIDA` | Indica una observación para los productos que quedan sin acción. |
 | `CREDENCIALES_INVALIDAS` | Correo o contraseña incorrectos. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos. |
 | `DEMASIADAS_SOLICITUDES` | Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo. |
+| `PASSWORD_CONTIENE_CORREO` (422, cambiar contraseña) | La contraseña no puede contener tu correo. |
 | `ERROR_INTERNO` | Ocurrió un error inesperado. Intenta de nuevo; si continúa, avisa al administrador (código {requestId}). |
 
 **Teclado**: `Alt+N` nueva línea · `Ctrl+Enter` guardar · `Esc` cerrar diálogo · `/` buscar en la tabla · flechas en listas. Orden de tabulación lógico en formularios de varias líneas; el foco vuelve al disparador al cerrar un diálogo.

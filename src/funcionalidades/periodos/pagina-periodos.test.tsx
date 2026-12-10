@@ -83,15 +83,14 @@ describe('Periodos: tarjetas y permisos', () => {
     expect(within(marzo).queryByText(/Con movimientos/)).not.toBeInTheDocument()
   })
 
-  it('libro 12.1 en sus tres estados: Pendiente, Impreso dd/mm/aaaa y Desactualizado (sin usar libroImpreso)', async () => {
+  it('libro 12.1 en sus tres estados: Pendiente, Impreso dd/mm/aaaa y Desactualizado (desde libro121)', async () => {
     const base = periodosAnioDemo(2026, [1, 2, 3])
     api.en('GET', '/periodos', {
       ...base,
       meses: base.meses.map((m) => {
         if (m.mes === 1) return { ...m, libro121: { estado: 'IMPRESO', impresoEn: '2026-02-10T15:00:00.000Z' } }
-        // libroImpreso (obsoleto) no debe usarse: manda libro121.
-        if (m.mes === 2) return { ...m, libro121: { estado: 'DESACTUALIZADO', impresoEn: '2026-03-05T15:00:00.000Z' }, libroImpreso: { impresoEn: '2026-03-05T15:00:00.000Z' } }
-        if (m.mes === 3) return { ...m, libroImpreso: { impresoEn: '2026-04-05T15:00:00.000Z' }, movimientos: 1 }
+        if (m.mes === 2) return { ...m, libro121: { estado: 'DESACTUALIZADO', impresoEn: '2026-03-05T15:00:00.000Z' } }
+        if (m.mes === 3) return { ...m, movimientos: 1 }
         return m
       }),
     })

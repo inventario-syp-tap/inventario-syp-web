@@ -38,6 +38,10 @@ describe('mensajes de error (docs/UI-UX.md §6)', () => {
     )
   })
 
+  it('S13: 422 PASSWORD_CONTIENE_CORREO al cambiar la contraseña', () => {
+    expect(mensajeDeError(new ErrorApi(422, 'PASSWORD_CONTIENE_CORREO', 'texto de la API'))).toBe('La contraseña no puede contener tu correo.')
+  })
+
   it('incluye el requestId en el error interno', () => {
     expect(mensajeDeError(new ErrorApi(500, 'ERROR_INTERNO', '', undefined, 'abc-123'))).toMatch(/código abc-123/)
   })

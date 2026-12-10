@@ -142,6 +142,7 @@ const MENSAJES: Record<string, Plantilla> = {
   DEMASIADAS_SOLICITUDES: 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.',
   CUENTA_DEMO_COMPARTIDA: 'Esta es una cuenta de demostración compartida: su contraseña no se puede cambiar.',
   CAMBIO_PASSWORD_REQUERIDO: 'Debes cambiar tu contraseña antes de continuar.',
+  PASSWORD_CONTIENE_CORREO: 'La contraseña no puede contener tu correo.',
   ERROR_INTERNO: (_d, e) =>
     `Ocurrió un error inesperado. Intenta de nuevo; si continúa, avisa al administrador${e.requestId ? ` (código ${e.requestId})` : ''}.`,
   [SIN_RESPUESTA]: 'El servidor no respondió a tiempo. Si estabas guardando algo, revisa si se registró antes de repetirlo.',

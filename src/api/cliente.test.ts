@@ -409,6 +409,21 @@ describe('cliente de la API: descargas de archivos', () => {
     await expect(p.cliente.solicitarArchivo('/reportes/toneladas?anio=2026&formato=xlsx')).rejects.toMatchObject({ status: 429, codigo: 'DEMASIADAS_SOLICITUDES' })
   })
 
+  it('S13: los errores de las descargas llegan como JSON (429 y 500) y conservan su código', async () => {
+    const p = await abrirPestana()
+    p.sesion.establecerSesion('token-demo', usuarioDemo())
+    // Mismo juego de módulos que la pestaña (vi.resetModules): así ErrorApi es la misma clase.
+    const { mensajeDeDescarga, MENSAJE_LIMITE_DESCARGAS } = await import('@/lib/descargas')
+    usarFetch(() => respuestaJson({ codigo: 'DEMASIADAS_SOLICITUDES', mensaje: 'x', detalle: null }, 429))
+    const limite = p.cliente.solicitarArchivo('/reportes/toneladas?anio=2026&formato=xlsx')
+    await expect(limite).rejects.toMatchObject({ status: 429, codigo: 'DEMASIADAS_SOLICITUDES' })
+    await expect(limite).rejects.toSatisfy((e: unknown) => mensajeDeDescarga(e) === MENSAJE_LIMITE_DESCARGAS)
+    usarFetch(() => respuestaJson({ codigo: 'ERROR_INTERNO', mensaje: 'x', detalle: null }, 500))
+    const fallo = p.cliente.solicitarArchivo('/respaldo/exportar-datos')
+    await expect(fallo).rejects.toMatchObject({ status: 500, codigo: 'ERROR_INTERNO' })
+    await expect(fallo).rejects.toSatisfy((e: unknown) => mensajeDeDescarga(e).startsWith('Ocurrió un error inesperado'))
+  })
+
   it('solicitarArchivo con POST (WinConta): envía el cuerpo JSON y, como escritura, no se repite ante un 504', async () => {
     const p = await abrirPestana()
     p.sesion.establecerSesion('token-demo', usuarioDemo())
