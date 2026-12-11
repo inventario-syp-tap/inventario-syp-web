@@ -19,6 +19,7 @@
 | S11 Contabilidad y control (WEB) | ✅ terminado | `sprint/11-contabilidad-control` | 21/11/2026 |
 | S12 Dashboard y datos (WEB) | ✅ terminado | `sprint/12-dashboard-datos` | 02/12/2026 |
 | S13 Calidad y entrega (WEB) | ✅ terminado | `sprint/13-calidad-entrega` | 03/12/2026 |
+| Versión 1.0.0 | ✅ cierre técnico | `chore/v1.0.0` | 10/12/2026 |
 
 ## Línea base (kit inicial, 08/10/2026)
 
@@ -28,6 +29,25 @@
 ## Bitácora
 
 <!-- /cerrar-sprint agrega aquí una sección por sprint -->
+
+### Versión 1.0.0 (10/12/2026)
+
+Cierre técnico de la web. Rama `chore/v1.0.0` desde `main` (99b1c86). La API publicó su v1.0.0 y su contrato solo cambió el número de versión y el ejemplo de `/salud`.
+
+**Resumen del cierre**
+- **13 sprints cerrados** (S0 y S5 a S13 en este repo; ver la tabla de Estado actual).
+- **Ajuste del contrato del S13** (`fix/contrato-s13`): ya está en `main`.
+- **Dependabot**: 0 alertas abiertas.
+- **E2E**: 11/11 con la API en modo demo. **Unitarias**: en verde (`pnpm run verificar:todo`).
+- `package.json` → `"version": "1.0.0"`. La web no muestra su versión en ninguna pantalla.
+- `src/api/esquema.d.ts` regenerado (`pnpm run api:tipos`): solo cambió `@example 0.1.0` → `1.0.0` de la versión en `/salud`.
+- Las respuestas simuladas de `/salud` de las pruebas (`encabezado`, `etiqueta-demo` y `pagina-paridad`) pasan a `version: '1.0.0'`.
+
+**Fuera de esta versión**
+- Bundle de **636 kB** (pendiente dividirlo en trozos).
+- Observaciones de nivel **medio** del `revisor-ux` (S13).
+- **Selector de periodo global** (fase 2).
+- **Capturas** del manual de usuario pendientes (solo desde la base demo, registradas en `docs/archivos-revisados.txt`).
 
 ### Ajuste por el contrato del S13 (rama `fix/contrato-s13`, 10/12/2026)
 

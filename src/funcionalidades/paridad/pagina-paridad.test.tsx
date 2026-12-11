@@ -60,7 +60,7 @@ function paridadDemo(cambios: Partial<Paridad> = {}): Paridad {
 
 beforeEach(() => {
   vi.mocked(solicitar).mockImplementation(api.solicitar)
-  api.en('GET', '/salud', { estado: 'ok', version: '0.1.0', hora: '2026-03-25T12:00:00.000Z', demo: false })
+  api.en('GET', '/salud', { estado: 'ok', version: '1.0.0', hora: '2026-03-25T12:00:00.000Z', demo: false })
   paridadSimulada.mockResolvedValue(paridadDemo())
 })
 
@@ -137,7 +137,7 @@ describe('Paridad con Excel', () => {
   })
 
   it('con la API en modo demostración (/salud demo: true) avisa desde el inicio y no ofrece el botón', async () => {
-    api.en('GET', '/salud', { estado: 'ok', version: '0.1.0', hora: '2026-03-25T12:00:00.000Z', demo: true })
+    api.en('GET', '/salud', { estado: 'ok', version: '1.0.0', hora: '2026-03-25T12:00:00.000Z', demo: true })
     abrir()
     expect(await screen.findByText('No disponible en la base de demostración')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Verificar paridad' })).not.toBeInTheDocument()

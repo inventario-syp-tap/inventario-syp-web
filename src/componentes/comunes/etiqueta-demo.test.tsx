@@ -23,7 +23,7 @@ function montar() {
   return render(<QueryClientProvider client={clienteConsultas}><p>Contenido</p><EtiquetaDemo /></QueryClientProvider>)
 }
 
-const salud = { estado: 'ok', version: '0.1.0', hora: '2026-11-30T12:00:00.000Z' }
+const salud = { estado: 'ok', version: '1.0.0', hora: '2026-11-30T12:00:00.000Z' }
 
 describe('Etiqueta de demostración (D-35)', () => {
   it('con demo: true muestra el texto (no solo color)', async () => {
