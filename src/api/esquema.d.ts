@@ -1499,7 +1499,7 @@ export interface components {
             estado: "ok";
             /**
              * @description Versión de la API (package.json)
-             * @example 0.1.0
+             * @example 1.0.0
              */
             version: string;
             /**
